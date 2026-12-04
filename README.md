@@ -17,7 +17,7 @@ performance overlay.
 
 ## Goals
 
-Thirty levels in six worlds. Each level awards up to three stars:
+Thirty-five levels in seven worlds. Each level awards up to three stars:
 
 - **Clear** it: reach the exit.
 - **Shard**: grab the gold crystal on the way. It always sits off the obvious

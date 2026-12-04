@@ -203,7 +203,7 @@ export class UI {
     worlds.forEach((w, wi) => {
       const lv = this.levels.filter((l) => l.world === w);
       const num = s.add(new Text(f, { face: "display", size: 0.2, text: "WORLD " + w, color: DIM, align: "left", track: 0.2 }), 0.06 + wi * 0.05);
-      const name = s.add(new Text(f, { face: "display", size: 0.3, text: (lv[0].worldName || "").toUpperCase(), color: CYAN, boost: 1.4, align: "left", track: 0.1 }), 0.06 + wi * 0.05);
+      const name = s.add(new Text(f, { face: "display", size: 0.22, text: (lv[0].worldName || "").toUpperCase(), color: CYAN, boost: 1.4, align: "left", track: 0.1 }), 0.06 + wi * 0.05);
       const cells = lv.map((def, ci) => {
         const b = new Button(f, { w: 1.46, h: 0.96, label: def.shortName, size: 0.25, labelY: 0.15, cut: 0.2, track: 0.04, onClick: () => this.startLevel(def) });
         b.def = def;
@@ -223,17 +223,18 @@ export class UI {
     const rows = this.worldRows;
     if (!portrait) {
       place(this.lvHead, -7.3, 4.2); place(this.lvTotal, 7.3, 4.2); place(this.lvTotalIcon, 7.3 - this.lvTotal.w - 0.4, 4.22);
+      const rowGap = Math.min(1.08, 6.48 / rows.length);
       rows.forEach((r, i) => {
-        const y = 3.0 - i * 1.08;
+        const y = 3.0 - i * rowGap;
         place(r.num, -7.3, y + 0.24); place(r.name, -7.3, y - 0.16);
-        r.cells.forEach((c, j) => { c.resize(1.46, 0.96); place(c, -3.75 + j * 1.63, y); });
+        r.cells.forEach((c, j) => { c.resize(1.46, rowGap - 0.12); place(c, -3.75 + j * 1.63, y); });
       });
       this.lvInfo.maxWidth = 0; place(this.lvInfo, 1.2, -3.85);
       place(this.lvBack, -5.9, -3.85);
     } else {
       place(this.lvHead, -4.2, 8.1); place(this.lvTotal, 4.2, 8.1); place(this.lvTotalIcon, 4.2 - this.lvTotal.w - 0.4, 8.12);
       rows.forEach((r, i) => {
-        const y = 7.0 - i * 2.1;
+        const y = 7.0 - i * Math.min(2.1, 12.6 / rows.length);
         place(r.num, -4.2, y); place(r.name, -4.2 + r.num.w + 0.3, y);
         r.cells.forEach((c, j) => { c.resize(1.12, 0.96); place(c, -3.72 + j * 1.24, y - 0.92); });
       });
