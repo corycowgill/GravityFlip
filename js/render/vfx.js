@@ -1,6 +1,7 @@
 // VFX building blocks: GPU point particles, tumbling debris, shock rings and
 // a motion ribbon. All are fixed-size pools — nothing allocates during play.
 import * as THREE from "three";
+import { GLSL_SAFE } from "./post.js";
 
 const _c = new THREE.Color();
 const _m = new THREE.Matrix4();
@@ -48,6 +49,7 @@ export class Particles {
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
+        ${GLSL_SAFE}
         varying vec3 vCol; varying float vLife; varying float vKind;
         void main() {
           vec2 p = gl_PointCoord - 0.5;
@@ -55,14 +57,14 @@ export class Particles {
           if (d > 1.0) discard;
           float a;
           if (vKind < 0.5) {            // spark: hot core + halo
-            a = smoothstep(1.0, 0.0, d); a = a * a + smoothstep(0.35, 0.0, d) * 1.5;
+            a = sstep(1.0, 0.0, d); a = a * a + sstep(0.35, 0.0, d) * 1.5;
             a *= 1.0 - vLife * vLife;
           } else if (vKind < 1.5) {     // smoke / dust puff: soft, fades in and out
-            a = smoothstep(1.0, 0.2, d) * 0.35 * sin(3.14159 * min(1.0, vLife * 1.02));
+            a = sstep(1.0, 0.2, d) * 0.35 * sin(3.14159 * min(1.0, vLife * 1.02));
           } else {                      // mote
-            a = smoothstep(1.0, 0.0, d); a *= a * 0.9 * sin(3.14159 * vLife);
+            a = sstep(1.0, 0.0, d); a *= a * 0.9 * sin(3.14159 * vLife);
           }
-          gl_FragColor = vec4(vCol * a, a);
+          gl_FragColor = vec4(scrub(vCol * a, 8.0), scrub(a));
         }`,
       blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
     });
@@ -225,15 +227,16 @@ export class Rings {
         uniforms: { uT: { value: 1 }, uColor: { value: new THREE.Color() }, uThick: { value: 0.12 }, uSides: { value: 0 } },
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: /* glsl */`
+        ${GLSL_SAFE}
           uniform float uT, uThick, uSides; uniform vec3 uColor; varying vec2 vUv;
           void main() {
             float d = uSides > 0.5 ? max(abs(vUv.x), abs(vUv.y)) : length(vUv);
-            float r = 0.15 + 0.8 * (1.0 - pow(1.0 - uT, 3.0));
+            float r = 0.15 + 0.8 * (1.0 - spow(1.0 - uT, 3.0));
             float w = uThick * (1.0 - uT) + 0.012;
-            float ring = smoothstep(w, 0.0, abs(d - r));
-            float inner = smoothstep(r, 0.0, d) * 0.12 * (1.0 - uT);
+            float ring = sstep(w, 0.0, abs(d - r));
+            float inner = sstep(r, 0.0, d) * 0.12 * (1.0 - uT);
             float a = (ring + inner) * (1.0 - uT) * (1.0 - uT);
-            gl_FragColor = vec4(uColor * a * 2.2, a);
+            gl_FragColor = vec4(scrub(uColor * a * 2.2, 8.0), scrub(a));
           }`,
         blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide,
       });
@@ -285,12 +288,13 @@ export class Trail {
       uniforms: { uA: { value: new THREE.Color(0x5cf2ff) }, uB: { value: new THREE.Color(0xff5cf2) }, uAlpha: { value: 1 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */`
+        ${GLSL_SAFE}
         uniform vec3 uA, uB; uniform float uAlpha; varying vec2 vUv;
         void main() {
           float side = 1.0 - abs(vUv.y * 2.0 - 1.0);
-          float a = pow(1.0 - vUv.x, 1.6) * smoothstep(0.0, 0.6, side) * uAlpha;
-          vec3 c = mix(uA, uB, smoothstep(0.0, 0.8, vUv.x));
-          gl_FragColor = vec4(c * a * 1.6, a);
+          float a = spow(1.0 - vUv.x, 1.6) * sstep(0.0, 0.6, side) * uAlpha;
+          vec3 c = mix(uA, uB, sstep(0.0, 0.8, vUv.x));
+          gl_FragColor = vec4(scrub(c * a * 1.6, 8.0), scrub(a));
         }`,
       blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide,
     });

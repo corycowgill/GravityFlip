@@ -3,6 +3,7 @@
 // fields, laser rigs and the exit portal.
 import * as THREE from "three";
 import { TILE, COLS, ROWS, T } from "../tiles.js";
+import { GLSL_SAFE } from "./post.js";
 
 export const wx = (px) => px / TILE - COLS / 2;
 export const wy = (py) => ROWS / 2 - py / TILE;
@@ -34,8 +35,9 @@ function gridMaterial(pal) {
     uniforms: { uA: { value: new THREE.Color(pal.a) }, uB: { value: new THREE.Color(pal.b) }, uTime: { value: 0 }, uSize: { value: new THREE.Vector2(COLS, ROWS) } },
     vertexShader: UV_VERT,
     fragmentShader: /* glsl */`
+      ${GLSL_SAFE}
       uniform vec3 uA, uB; uniform float uTime; uniform vec2 uSize; varying vec2 vUv;
-      float line(float v, float w) { float f = abs(fract(v - 0.5) - 0.5) / fwidth(v); return 1.0 - smoothstep(0.0, w, f); }
+      float line(float v, float w) { float f = abs(fract(v - 0.5) - 0.5) / max(fwidth(v), 1e-5); return 1.0 - sstep(0.0, w, f); }
       void main() {
         vec2 t = vUv * uSize;
         float fine = max(line(t.x, 1.0), line(t.y, 1.0));
@@ -47,7 +49,7 @@ function gridMaterial(pal) {
         vec3 col = uA * (fine * 0.05 + bold * 0.12) * (0.6 + 0.4 * sweep);
         col += uA * blobA * 0.035 + uB * blobB * 0.035;
         float a = fine * 0.10 + bold * 0.2 + (blobA + blobB) * 0.05;
-        gl_FragColor = vec4(col, a);
+        gl_FragColor = vec4(scrub(col, 8.0), scrub(a));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
@@ -58,17 +60,18 @@ export function portalMaterial() {
     uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0xffd35c) }, uPower: { value: 1 } },
     vertexShader: UV_VERT,
     fragmentShader: /* glsl */`
+      ${GLSL_SAFE}
       uniform float uTime, uPower; uniform vec3 uColor; varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
         float r = length(p), a = atan(p.y, p.x);
         float swirl = 0.5 + 0.5 * sin(a * 3.0 + r * 11.0 - uTime * 5.0);
         float swirl2 = 0.5 + 0.5 * sin(a * -5.0 + r * 17.0 - uTime * 3.0);
-        float disc = smoothstep(1.0, 0.25, r);
+        float disc = sstep(1.0, 0.25, r);
         float core = exp(-r * r * 14.0);
         float v = disc * (0.2 + 0.5 * swirl * swirl2) + core * 0.9;
         vec3 col = mix(uColor, vec3(1.0, 0.98, 0.9), core) * v * uPower;
-        gl_FragColor = vec4(col, v);
+        gl_FragColor = vec4(scrub(col, 8.0), scrub(v));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
@@ -79,6 +82,7 @@ function zoneMaterial(dir, w, h) {
     uniforms: { uTime: { value: 0 }, uDir: { value: new THREE.Vector2(dir.x, -dir.y) }, uSize: { value: new THREE.Vector2(w, h) }, uColor: { value: new THREE.Color(0xff5cf2) }, uAlpha: { value: 1 } },
     vertexShader: UV_VERT,
     fragmentShader: /* glsl */`
+      ${GLSL_SAFE}
       uniform float uTime, uAlpha; uniform vec2 uDir, uSize; uniform vec3 uColor; varying vec2 vUv;
       void main() {
         vec2 t = (vUv - 0.5) * uSize;                    // tile units, centred
@@ -88,14 +92,14 @@ function zoneMaterial(dir, w, h) {
         float lane = fract(across + 0.5);
         float id = floor(across + 0.5);
         float rnd = fract(sin(id * 91.7) * 4375.5);
-        float line = smoothstep(0.06, 0.0, abs(lane - 0.5));
+        float line = sstep(0.06, 0.0, abs(lane - 0.5));
         float v = fract(along * 0.22 - uTime * (0.55 + rnd * 0.5) + rnd * 7.0);
-        float streak = smoothstep(0.0, 0.5, v) * smoothstep(0.62, 0.5, v);
+        float streak = sstep(0.0, 0.5, v) * sstep(0.62, 0.5, v);
         vec2 e = min(vUv, 1.0 - vUv) * uSize;
-        float border = smoothstep(0.1, 0.0, min(e.x, e.y));
+        float border = sstep(0.1, 0.0, min(e.x, e.y));
         float dash = step(0.5, fract((vUv.x * uSize.x + vUv.y * uSize.y) * 1.5 - uTime * 0.8));
         float a = line * streak * 0.5 + 0.05 + border * (0.3 + 0.4 * dash);
-        gl_FragColor = vec4(uColor * a * 1.5 * uAlpha, a * uAlpha);
+        gl_FragColor = vec4(scrub(uColor * a * 1.5 * uAlpha, 8.0), scrub(a * uAlpha));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
@@ -106,13 +110,14 @@ function beltMaterial(sign) {
     uniforms: { uTime: { value: 0 }, uSign: { value: sign }, uColor: { value: new THREE.Color(0xffd35c) } },
     vertexShader: UV_VERT,
     fragmentShader: /* glsl */`
+      ${GLSL_SAFE}
       uniform float uTime, uSign; uniform vec3 uColor; varying vec2 vUv;
       void main() {
         float lane = abs(vUv.y - 0.5) * 2.0;
         float v = fract((vUv.x * uSign) * 2.0 + lane * 0.35 - uTime * 3.0);
-        float chev = smoothstep(0.0, 0.1, v) * smoothstep(0.5, 0.35, v);
+        float chev = sstep(0.0, 0.1, v) * sstep(0.5, 0.35, v);
         float a = chev * 0.9;
-        gl_FragColor = vec4(uColor * a * 1.8, a);
+        gl_FragColor = vec4(scrub(uColor * a * 1.8, 8.0), scrub(a));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
@@ -123,6 +128,7 @@ export function beamMaterial() {
     uniforms: { uTime: { value: 0 }, uLen: { value: 1 }, uPower: { value: 0 }, uWarn: { value: 0 }, uColor: { value: new THREE.Color(0xff3d6e) } },
     vertexShader: UV_VERT,
     fragmentShader: /* glsl */`
+      ${GLSL_SAFE}
       uniform float uTime, uLen, uPower, uWarn; uniform vec3 uColor; varying vec2 vUv;
       void main() {
         float d = abs(vUv.y - 0.5) * 2.0;
@@ -140,7 +146,7 @@ export function beamMaterial() {
         idle += uColor * exp(-d * d * 24.0) * uWarn * uWarn * 0.25 * flick;
         vec3 col = mix(idle, on, uPower);
         float a = max(max(col.r, col.g), col.b);
-        gl_FragColor = vec4(col, a);
+        gl_FragColor = vec4(scrub(col, 8.0), scrub(a));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
@@ -346,7 +352,7 @@ export class LevelView {
     const halo = new THREE.Mesh(this._track(new THREE.PlaneGeometry(2.6, 2.6)), this._track(new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Color(0xffd35c) }, uPower: mat.uniforms.uPower },
       vertexShader: UV_VERT,
-      fragmentShader: `uniform vec3 uColor; uniform float uPower; varying vec2 vUv; void main(){ float r = length(vUv * 2.0 - 1.0); float a = exp(-r * r * 6.0) * 0.12 * uPower; gl_FragColor = vec4(uColor * a, a); }`,
+      fragmentShader: `${GLSL_SAFE} uniform vec3 uColor; uniform float uPower; varying vec2 vUv; void main(){ float r = length(vUv * 2.0 - 1.0); float a = exp(-r * r * 6.0) * 0.12 * uPower; gl_FragColor = vec4(scrub(uColor * a, 8.0), scrub(a)); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     })));
     halo.position.z = 0.05; halo.renderOrder = 9;

@@ -9,7 +9,15 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { Assets } from "./assets.js";
-import { FinalShader, MAX_RIPPLES } from "./post.js";
+import { FinalShader, SanitizeShader, HDR_MAX, MAX_RIPPLES } from "./post.js";
+
+// Cap what the built-in materials write (per MSAA sample, before the resolve)
+// so a mirror-like highlight can't overflow the half-float buffer to Infinity.
+if (!THREE.ShaderChunk.opaque_fragment.includes("HDR clamp")) {
+  THREE.ShaderChunk.opaque_fragment += `
+  // HDR clamp
+  gl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.0)), vec3(${HDR_MAX}.0));`;
+}
 import { Particles, Debris, Rings, Trail, rand } from "./vfx.js";
 import { LevelView, PALETTES, wx, wy, FRONT } from "./levelview.js";
 import { TILE, COLS, ROWS, T, isSolid } from "../tiles.js";
@@ -108,6 +116,7 @@ export class Renderer3D {
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.lowPower ? 0 : 4 });
     this.composer = new EffectComposer(r, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(new ShaderPass(SanitizeShader));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), BLOOM, 0.42, 1.0);
     this.composer.addPass(this.bloom);
     this.final = new ShaderPass(FinalShader);
@@ -220,11 +229,16 @@ export class Renderer3D {
 
   // Drop resolution if the device can't hold frame rate; creep back up if it can.
   _adaptQuality(dt) {
+    // Resizing reallocates every render target, so do it rarely: step down
+    // when frames are slow, step back up at most once, and never return to a
+    // resolution that already proved too heavy.
     if (dt > 1 / 40) { this._slowFrames++; this._fastFrames = 0; } else if (dt < 1 / 55) { this._fastFrames++; this._slowFrames = Math.max(0, this._slowFrames - 1); }
+    const top = Math.min(window.devicePixelRatio || 1, 2, this._ratioCeiling || 2);
     if (this._slowFrames > 45 && this.pixelRatio > 0.75) {
+      this._ratioCeiling = this.pixelRatio - 0.25;
       this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.25); this._slowFrames = 0; this.resize();
-    } else if (this._fastFrames > 900 && this.pixelRatio < Math.min(window.devicePixelRatio || 1, 2)) {
-      this.pixelRatio = Math.min(Math.min(window.devicePixelRatio || 1, 2), this.pixelRatio + 0.25); this._fastFrames = 0; this.resize();
+    } else if (this._fastFrames > 900 && this.pixelRatio < top) {
+      this.pixelRatio = Math.min(top, this.pixelRatio + 0.25); this._fastFrames = 0; this.resize();
     }
   }
 
