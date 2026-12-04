@@ -19,6 +19,7 @@ export const PALETTES = {
   4: { name: "desync",    bg: 0x090416, wall: 0xd4bcff, rim: 0xb464ff, a: 0xb464ff, b: 0x5cf2ff, key: 0xece2ff },
   5: { name: "chaos",     bg: 0x0d0a03, wall: 0xbfa97c, rim: 0xffd264, a: 0xffd264, b: 0xff8c50, key: 0xfff2d8 },
   6: { name: "fields",    bg: 0x07041a, wall: 0xc4c8ff, rim: 0x5cf2ff, a: 0xff5cf2, b: 0x5cf2ff, key: 0xe6e4ff },
+  7: { name: "applied physics", bg: 0x03100f, wall: 0xb6d6cb, rim: 0x7cebde, a: 0x7cebde, b: 0xffd16d, key: 0xedfff6 },
 };
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
