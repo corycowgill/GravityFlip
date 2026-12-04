@@ -13,10 +13,10 @@ const MARGIN = 5;               // extra rings of plating drawn around the grid
 
 export const PALETTES = {
   1: { name: "cyan lab",  bg: 0x050814, wall: 0xb9c8ff, rim: 0x5cf2ff, a: 0x5cf2ff, b: 0xff5cf2, key: 0xdfe8ff },
-  2: { name: "timing",    bg: 0x0c0509, wall: 0xffc4b4, rim: 0xff8c50, a: 0xff8c50, b: 0xff5a8c, key: 0xffe6d8 },
-  3: { name: "objects",   bg: 0x04100b, wall: 0xb4ffd6, rim: 0x78ffaa, a: 0x78ffaa, b: 0x5cf2ff, key: 0xe2fff0 },
+  2: { name: "timing",    bg: 0x0c0509, wall: 0xc79a90, rim: 0xff8c50, a: 0xff8c50, b: 0xff5a8c, key: 0xffe6d8 },
+  3: { name: "objects",   bg: 0x04100b, wall: 0x9fdcbc, rim: 0x78ffaa, a: 0x78ffaa, b: 0x5cf2ff, key: 0xe2fff0 },
   4: { name: "desync",    bg: 0x090416, wall: 0xd4bcff, rim: 0xb464ff, a: 0xb464ff, b: 0x5cf2ff, key: 0xece2ff },
-  5: { name: "chaos",     bg: 0x0d0a03, wall: 0xffe6b0, rim: 0xffd264, a: 0xffd264, b: 0xff8c50, key: 0xfff2d8 },
+  5: { name: "chaos",     bg: 0x0d0a03, wall: 0xbfa97c, rim: 0xffd264, a: 0xffd264, b: 0xff8c50, key: 0xfff2d8 },
   6: { name: "fields",    bg: 0x07041a, wall: 0xc4c8ff, rim: 0x5cf2ff, a: 0xff5cf2, b: 0x5cf2ff, key: 0xe6e4ff },
 };
 
@@ -175,8 +175,34 @@ export class LevelView {
     const tile = (gx, gy) => (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) ? T.SOLID : base[gy * COLS + gx];
     const isBlock = (t) => t === T.SOLID || t === T.ICE || t === T.CONVEYOR_R || t === T.CONVEYOR_L || t === T.BOUNCE;
 
+    // --- how far is each cell from open space? Plating fades into shadow
+    // away from the room so the eye stays on the play area.
+    const W = COLS + MARGIN * 2, H = ROWS + MARGIN * 2;
+    const dist = new Float32Array(W * H).fill(99);
+    const queue = [];
+    let minX = COLS, maxX = 0, minY = ROWS, maxY = 0;
+    for (let gy = 0; gy < ROWS; gy++) for (let gx = 0; gx < COLS; gx++) {
+      if (tile(gx, gy) === T.SOLID) continue;
+      dist[(gy + MARGIN) * W + gx + MARGIN] = 0; queue.push(gx + MARGIN, gy + MARGIN);
+      minX = Math.min(minX, gx); maxX = Math.max(maxX, gx); minY = Math.min(minY, gy); maxY = Math.max(maxY, gy);
+    }
+    for (let q = 0; q < queue.length; q += 2) {
+      const x = queue[q], y = queue[q + 1], d = dist[y * W + x] + 1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || dist[ny * W + nx] <= d) continue;
+        dist[ny * W + nx] = d; queue.push(nx, ny);
+      }
+    }
+    // Camera frames the part of the grid that is actually open.
+    this.bounds = {
+      cx: (minX + maxX + 1) / 2 - COLS / 2, cy: ROWS / 2 - (minY + maxY + 1) / 2,
+      w: maxX - minX + 1, h: maxY - minY + 1,
+    };
+
     // --- plating: three block variants, instanced
     const walls = { wall_a: [], wall_b: [], wall_c: [] };
+    const shades = { wall_a: [], wall_b: [], wall_c: [] };
     const rims = [];
     for (let gy = -MARGIN; gy < ROWS + MARGIN; gy++) {
       for (let gx = -MARGIN; gx < COLS + MARGIN; gx++) {
@@ -199,6 +225,8 @@ export class LevelView {
         const depth = inside ? (exposed ? 0 : (h > 0.82 ? 0.07 : h < 0.12 ? -0.05 : 0)) : -0.12 - hash(gy, gx) * 0.25;
         const kind = h > 0.9 && !exposed ? "wall_b" : (h > 0.855 && inside && !exposed ? "wall_c" : "wall_a");
         walls[kind].push(mat4(x, y, depth));
+        const d = dist[(gy + MARGIN) * W + gx + MARGIN];
+        shades[kind].push(Math.max(0.16, 1.02 - d * 0.24));
       }
     }
     this.wallMaterials = [];
@@ -213,6 +241,11 @@ export class LevelView {
           return c;
         },
       });
+      const col = new THREE.Color();
+      for (const im of g.children) {
+        shades[name].forEach((v, i) => im.setColorAt(i, col.setScalar(v)));
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      }
       this.group.add(g);
     }
 
@@ -279,8 +312,8 @@ export class LevelView {
     this.group.add(assets.instanced("spike", spikes));
     if (iceMats.length) {
       this.iceMat = this._track(new THREE.MeshPhysicalMaterial({
-        color: 0xa8e4ff, roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.78,
-        emissive: 0x2a7fb8, emissiveIntensity: 0.35, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6,
+        color: 0x4f9fd0, roughness: 0.16, metalness: 0.0, transparent: true, opacity: 0.8,
+        emissive: 0x1a5f98, emissiveIntensity: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.7,
       }));
       this.group.add(assets.instanced("ice", iceMats, { materialOverride: () => this.iceMat }));
     }

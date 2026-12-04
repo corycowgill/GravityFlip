@@ -44,6 +44,7 @@ export class Renderer3D {
     this.menuBlend = 1;
     this.camPos = new THREE.Vector3(0, 0, 30);
     this.camLook = new THREE.Vector3();
+    this.camCenter = new THREE.Vector3();
     this.spawnT = 1; this.winT = 0; this.dead = false;
     this.blinkT = 2; this.look = new THREE.Vector2();
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -174,6 +175,11 @@ export class Renderer3D {
     this.fillA.color.set(pal.a); this.fillB.color.set(pal.b);
     this.key.color.set(pal.key);
     for (const m of this.bgMats) m.color.set(pal.wall).multiplyScalar(0.3);
+    this.resize();
+    const k = this.key.shadow.camera, bb = this.view.bounds;
+    this.key.position.set(bb.cx - 9, bb.cy + 13, 17); this.key.target.position.set(bb.cx, bb.cy, 0);
+    k.left = -bb.w / 2 - 6; k.right = bb.w / 2 + 6; k.top = bb.h / 2 + 6; k.bottom = -bb.h / 2 - 6;
+    k.updateProjectionMatrix();
     this.particles.clear(); this.debris.clear(); this.rings.clear();
     // seed the air with dust so the room never starts empty
     for (let i = 0; i < 90; i++) this._mote(true);
@@ -198,10 +204,14 @@ export class Renderer3D {
     this.composer.setPixelRatio(this.pixelRatio);
     this.composer.setSize(w, h);
     this.camera.aspect = w / h;
-    // Pull the camera back until the whole 30 x 17 room fits.
+    // Pull the camera back until the open part of the room (plus a border
+    // of plating) fits. Small rooms get a closer, more dramatic view.
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const needH = (ROWS + 0.6) / 2 / t, needW = (COLS + 0.6) / 2 / (t * this.camera.aspect);
+    const b = this.view ? this.view.bounds : { cx: 0, cy: 0, w: COLS, h: ROWS };
+    const fw = Math.max(b.w + 3.2, 16), fh = Math.max(b.h + 3.2 + 1.6, 9);   // extra headroom for the HUD
+    const needH = fh / 2 / t, needW = fw / 2 / (t * this.camera.aspect);
     this.camDist = Math.max(needH, needW) + FRONT;
+    this.camCenter.set(b.cx, b.cy + 0.5, 0);
     this.scene.fog.near = this.camDist + 0.5; this.scene.fog.far = this.camDist + 16;
     this.camera.updateProjectionMatrix();
     this.particles.material.uniforms.uScale.value = h * this.pixelRatio / (2 * t) ;
@@ -326,7 +336,7 @@ export class Renderer3D {
         this.rings.spawn(x, y, 0.4, 4.5, 0.55, RED, { thick: 0.22 });
         this.rings.spawn(x, y, 0.4, 2.4, 0.35, WHITE, { thick: 0.3 });
         this.ripple(x, y, 1.6);
-        this.flash.set(1, 0.85, 0.85, 0.5);
+        this.flash.set(1, 0.8, 0.8, 0.28);
         this.danger = 1; this.aberration = 1;
         this.shake(0.75);
         break;
@@ -343,7 +353,7 @@ export class Renderer3D {
             CONFETTI[i % CONFETTI.length], rand(0.14, 0.24), { flat: true, grav: 0.3, bounce: 0.3 });
         }
         this.ripple(ex, ey, 1.2);
-        this.flash.set(1, 0.93, 0.7, 0.3);
+        this.flash.set(1, 0.93, 0.7, 0.2);
         this.aberration = Math.max(this.aberration, 0.6);
         this.shake(0.25);
         break;
@@ -597,21 +607,21 @@ export class Renderer3D {
     const sh = this.trauma * this.trauma, t = this.time * 38;
     const g = p.gravity, lean = 0.55;
     const mb = this.menuBlend, orbit = Math.sin(this.time * 0.25) * 0.22 * mb;
-    const dist = this.camDist * (1 - mb * 0.3 - this.punch * 0.012);
-    const tx = px * (0.07 + mb * 0.6) - g.x * lean * (1 - mb) + Math.sin(orbit) * dist;
-    const ty = py * (0.07 + mb * 0.6) + g.y * lean * (1 - mb) + mb * 1.2;
+    const dist = this.camDist * (1 - mb * 0.22 - this.punch * 0.012);
+    const cc = this.camCenter, rx = px - cc.x, ry = py - cc.y;
+    const tx = cc.x + rx * (0.07 + mb * 0.6) - g.x * lean * (1 - mb) + Math.sin(orbit) * dist;
+    const ty = cc.y + ry * (0.07 + mb * 0.6) + g.y * lean * (1 - mb) + mb * 1.2;
     this.camPos.x = damp(this.camPos.x, tx, 5, dtR);
     this.camPos.y = damp(this.camPos.y, ty, 5, dtR);
     this.camPos.z = damp(this.camPos.z, Math.cos(orbit) * dist, 5, dtR);
-    this.camLook.x = damp(this.camLook.x, px * (0.03 + mb * 0.55), 5, dtR);
-    this.camLook.y = damp(this.camLook.y, py * (0.03 + mb * 0.55), 5, dtR);
+    this.camLook.x = damp(this.camLook.x, cc.x + rx * (0.03 + mb * 0.55), 5, dtR);
+    this.camLook.y = damp(this.camLook.y, cc.y + ry * (0.03 + mb * 0.55), 5, dtR);
     this.camera.position.set(
       this.camPos.x + (Math.sin(t * 1.1) + Math.sin(t * 2.3)) * sh * 0.22,
       this.camPos.y + (Math.cos(t * 1.3) + Math.sin(t * 1.9)) * sh * 0.22,
       this.camPos.z);
     this.camera.lookAt(this.camLook.x, this.camLook.y, 0);
     this.camera.rotateZ(this.roll * 0.05 + Math.sin(t * 0.9) * sh * 0.02);
-    this.key.target.position.set(0, 0, 0);
 
     // --- screen FX
     const u = this.final.uniforms;

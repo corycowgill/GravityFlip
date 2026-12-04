@@ -43,11 +43,11 @@ export const FinalShader = {
         if (r.w <= 0.0) continue;
         vec2 d = uv - r.xy; d.x *= uAspect;
         float dist = length(d);
-        float radius = r.z * 1.25;
+        float radius = r.z * 0.8;
         float band = dist - radius;
-        float w = 0.05 + r.z * 0.07;
+        float w = 0.025 + r.z * 0.04;
         float k = exp(-band * band / (w * w)) * r.w * max(0.0, 1.0 - r.z * 1.25);
-        off += normalize(d + 1e-5) * k * -0.035;
+        off += normalize(d + 1e-5) * k * -0.016;
         ringGlow += k;
       }
       uv += off;
