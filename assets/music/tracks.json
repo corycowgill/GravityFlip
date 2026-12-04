@@ -6,7 +6,8 @@
   "3": "objects",
   "4": "desync",
   "5": "chaos",
-  "6": "fields"
+  "6": "fields",
+  "7": "applied"
  },
  "tracks": {
   "menu": {
@@ -85,6 +86,17 @@
    "key": "B minor",
    "root": 11,
    "mode": "minor"
+  },
+  "applied": {
+   "file": "applied.mp3",
+   "title": "Grand Unified",
+   "loopStart": 0.75,
+   "loopEnd": 64.752,
+   "bpm": 105.0,
+   "bars": 28,
+   "key": "F major",
+   "root": 5,
+   "mode": "major"
   }
  }
 }

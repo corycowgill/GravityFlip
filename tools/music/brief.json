@@ -65,6 +65,15 @@
    "seed": 33,
    "plays_in": "B minor",
    "tags": "instrumental, ambient electronic, ethereal, floating, weightless, shimmering synth pads, deep sub bass, slow majestic arpeggio, soft pulsing beat, cosmic, awe, cinematic synth"
+  },
+  "applied": {
+   "title": "Grand Unified",
+   "world": 7,
+   "bpm": 118,
+   "key": "D minor",
+   "seed": 22,
+   "plays_in": "F major",
+   "tags": "instrumental, electronic, synthwave, triumphant finale, confident driving beat, layered synth arpeggios, soaring lead synth, punchy drums, deep bass, bright, uplifting, heroic, puzzle game music"
   }
  }
 }

@@ -35,7 +35,7 @@ The shard and par stars do not have to be earned in the same run.
 | `js/render/` | three.js renderer: level builder, post-processing (bloom, shock ripples, chromatic aberration, grain), particles, debris, trails. |
 | `js/ui.js`, `js/ui/kit.js` | The whole interface, drawn in WebGL: 3D title, menus, level select, pause, settings, win screen and HUD. No DOM overlays. |
 | `js/audio.js` | Sound: the soundtrack player (crossfades, pause / slow-motion / death treatments) and every sound effect, synthesized at run time. |
-| `assets/music/` | The soundtrack: seven seamless loops and `tracks.json`, which says where each one loops. |
+| `assets/music/` | The soundtrack: eight seamless loops and `tracks.json`, which says where each one loops. |
 | `assets/models/lab.glb` | All 3D art, exported from Blender. |
 | `assets/ui/` | Font atlas and glyph outlines for the interface, built by `tools/fonts/build_font.py`. |
 | `tools/blender/build_assets.py` | The Blender script that models, bakes and exports `lab.glb`. |
@@ -95,6 +95,7 @@ that repeats without a gap or a skipped beat.
 | World 4 · Desync | Out of Phase | 105 bpm | 32 bars, 73.1 s |
 | World 5 · Chaos | Critical Mass | 130 bpm | 32 bars, 59.1 s |
 | World 6 · Fields | Weightless | 95 bpm | 28 bars, 70.7 s |
+| World 7 · Applied Physics | Grand Unified | 105 bpm | 28 bars, 64.0 s |
 
 The music follows the game. Pieces crossfade when you enter a world or return
 to the menu; behind the pause screen the music is muffled; slow motion and
