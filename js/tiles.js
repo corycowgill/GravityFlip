@@ -21,6 +21,7 @@ export const T = {
   ZONE_MARK: 13, // visual only, marks gravity-zone boundary
   ICE:      14, // low-friction
   GLASS:    15, // breakable solid (breaks when player lands on it)
+  SHARD:    16, // optional collectible (not solid)
 };
 
 // Map characters used in compact level strings to tile codes.
@@ -48,6 +49,7 @@ export const CHAR = {
   "Z": T.ZONE_MARK,
   "I": T.ICE,
   "G": T.GLASS,
+  "*": T.SHARD,
 };
 
 export function isSolid(tile) {

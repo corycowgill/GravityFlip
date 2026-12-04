@@ -208,7 +208,7 @@ export class Player {
     for (const s of this.trail) s.t += dt;
     this.trail = this.trail.filter(s => s.t < 0.12);
 
-    this._checkHazards(level);
+    this._checkHazards(level, opts && opts.covers);
   }
 
   _moveAxis(level, dx, dy) {
@@ -337,7 +337,7 @@ export class Player {
     }
   }
 
-  _checkHazards(level) {
+  _checkHazards(level, covers) {
     // Directional spike check: each spike has a kill region only on its
     // dangerous half of the tile, so contact from the back side is safe.
     const x0 = Math.floor(this.x / TILE);
@@ -349,6 +349,8 @@ export class Player {
         const tile = level.getTile(gx, gy);
         if (!isLethalTile(tile)) continue;
         const tx = gx * TILE, ty = gy * TILE;
+        // A crate sitting on a spike caps it: you can stand on the crate.
+        if (covers && covers.some(o => o.x < tx + TILE / 2 && o.x + o.w > tx + TILE / 2 && o.y < ty + TILE / 2 && o.y + o.h > ty + TILE / 2)) continue;
         let kx = tx, ky = ty, kw = TILE, kh = TILE;
         // Kill zone is only the dangerous half (~22 of 32 px).
         if (tile === T.SPIKE_U) { kh = 20; }

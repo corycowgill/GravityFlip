@@ -65,6 +65,9 @@ export class Game {
     this.deathT = 0; this.winT = 0;
     this.doorAnim = 0; this.doorAnimTarget = 0;
     this._activePlates = new Set();
+    this.flips = 0;
+    this.shards = 0;
+    this.shardsTotal = this.level.shardsTotal;
 
     this.dynObjs = this.level.objects.map((o, i) => ({
       id: i,
@@ -130,12 +133,15 @@ export class Game {
     this.state = "win";
     this.winT = 0;
     const p = this.player;
+    const allShards = this.shards >= this.shardsTotal;
+    const underPar = this.def.par != null && this.flips <= this.def.par;
     if (this.save) {
       this.save.setCleared(this.def.id);
       this.save.setBest(this.def.id, this.elapsed);
+      if (this.save.setMedals) this.save.setMedals(this.def.id, { shard: allShards, par: underPar });
     }
     this._emit("win", { x: p.x + p.w / 2, y: p.y + p.h / 2 });
-    if (this.onWin) this.onWin({ id: this.def.id, time: this.elapsed });
+    if (this.onWin) this.onWin({ id: this.def.id, time: this.elapsed, flips: this.flips, par: this.def.par, allShards, underPar });
   }
 
   _updateLasers(dt) {
@@ -184,13 +190,14 @@ export class Game {
 
     if (this.state === "play") {
       this.elapsed += dtRaw;
-      p.update(dt, this.level, {});
+      p.update(dt, this.level, { covers: this.dynObjs });
       this._drainPlayerEvents();
       this._updateDynObjs(dt);
 
       const cx = p.x + p.w / 2;
       const cy = p.y + p.h / 2;
       const tile = this.level.getTile(Math.floor(cx / TILE), Math.floor(cy / TILE));
+      if (this.shards < this.shardsTotal && p.alive) this._collectShards();
       if (tile === T.EXIT && p.alive) this._onWin();
 
       if (cx < -32 || cy < -32 || cx > COLS * TILE + 32 || cy > ROWS * TILE + 32) {
@@ -217,6 +224,18 @@ export class Game {
     }
   }
 
+  _collectShards() {
+    const p = this.player, lvl = this.level;
+    const x0 = Math.floor((p.x + 2) / TILE), x1 = Math.floor((p.x + p.w - 2) / TILE);
+    const y0 = Math.floor((p.y + 2) / TILE), y1 = Math.floor((p.y + p.h - 2) / TILE);
+    for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+      if (lvl.getTile(gx, gy) !== T.SHARD) continue;
+      lvl.setTile(gx, gy, T.EMPTY);
+      this.shards++;
+      this._emit("shard", { gx, gy, x: (gx + 0.5) * TILE, y: (gy + 0.5) * TILE, left: this.shardsTotal - this.shards });
+    }
+  }
+
   _drainPlayerEvents() {
     const evts = this.player.events;
     if (evts.length === 0) return;
@@ -224,6 +243,7 @@ export class Game {
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
     for (const e of evts) {
       if (e.type === "flip") {
+        this.flips++;
         this._onGravityFlip();
         this._emit("flip", { x: cx, y: cy, from: e.from, to: e.to });
       } else if (e.type === "land") {
@@ -368,10 +388,10 @@ export class Game {
   }
 
   _moveDyn(o, dx, dy) {
-    const lvl = this.level;
     const max = Math.max(Math.abs(dx), Math.abs(dy));
     const steps = Math.max(1, Math.ceil(max / 6));
     const sx = dx / steps, sy = dy / steps;
+    const p = this.player;
     for (let i = 0; i < steps; i++) {
       // X
       let nx = o.x + sx;
@@ -379,6 +399,12 @@ export class Game {
         if (sx > 0) nx = Math.floor((nx + o.w) / TILE) * TILE - o.w;
         else nx = Math.floor(nx / TILE + 1) * TILE;
         if (sx !== 0) o.vx = 0;
+      } else if (sx !== 0 && this._bracedPlayerHit(o, nx, o.y, Math.sign(sx), 0)) {
+        // The player is pinned against something solid: stop against them
+        // instead of shoving them into the wall.
+        // Stop on the grid line just short of the player's cell so crates stay tile-aligned.
+        nx = sx > 0 ? Math.floor(p.x / TILE) * TILE - o.w : (Math.floor((p.x + p.w - 0.001) / TILE) + 1) * TILE;
+        o.vx = 0;
       }
       o.x = nx;
       // Y
@@ -387,9 +413,42 @@ export class Game {
         if (sy > 0) ny = Math.floor((ny + o.h) / TILE) * TILE - o.h;
         else ny = Math.floor(ny / TILE + 1) * TILE;
         if (sy !== 0) o.vy = 0;
+      } else if (sy !== 0 && this._bracedPlayerHit(o, o.x, ny, 0, Math.sign(sy))) {
+        ny = sy > 0 ? Math.floor(p.y / TILE) * TILE - o.h : (Math.floor((p.y + p.h - 0.001) / TILE) + 1) * TILE;
+        o.vy = 0;
       }
       o.y = ny;
     }
+  }
+
+  // Would the object, moved to (x, y) while travelling in (dx, dy), run into
+  // a player who has nowhere to go in that direction?
+  _bracedPlayerHit(o, x, y, dx, dy) {
+    const p = this.player;
+    if (!p.alive) return false;
+    // Along the travel axis the player counts as filling their whole cell, so
+    // a crate comes to rest on the grid line instead of creeping into the gap.
+    let ax0 = p.x, ax1 = p.x + p.w, ay0 = p.y, ay1 = p.y + p.h;
+    if (dx !== 0) { ax0 = Math.floor(p.x / TILE) * TILE; ax1 = (Math.floor((p.x + p.w - 0.001) / TILE) + 1) * TILE; }
+    else { ay0 = Math.floor(p.y / TILE) * TILE; ay1 = (Math.floor((p.y + p.h - 0.001) / TILE) + 1) * TILE; }
+    if (!(x < ax1 && x + o.w > ax0 && y < ay1 && y + o.h > ay0)) return false;
+    // Only when approaching from behind along the travel axis (not when the
+    // player is standing on top of, or beside, the object).
+    if (dx > 0 && !(o.x + o.w <= p.x + 6)) return false;
+    if (dx < 0 && !(o.x >= p.x + p.w - 6)) return false;
+    if (dy > 0 && !(o.y + o.h <= p.y + 6)) return false;
+    if (dy < 0 && !(o.y >= p.y + p.h - 6)) return false;
+    const px = p.x + dx * 2, py = p.y + dy * 2;
+    const x0 = Math.floor(px / TILE), x1 = Math.floor((px + p.w - 0.001) / TILE);
+    const y0 = Math.floor(py / TILE), y1 = Math.floor((py + p.h - 0.001) / TILE);
+    for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+      if (this.level.isSolidAt(gx, gy)) return true;
+    }
+    for (const other of this.dynObjs) {
+      if (other === o) continue;
+      if (px < other.x + other.w && px + p.w > other.x && py < other.y + other.h && py + p.h > other.y) return true;
+    }
+    return false;
   }
 
   _objCollides(o, x, y) {
@@ -441,17 +500,15 @@ export class Game {
         p.y = o.y - p.h;
         if (eg.y > 0) p.grounded = true;
         if (p.vy > 0) {
-          // Transfer some velocity to crate (only if crate can move)
-          const transfer = Math.min(p.vy, 220 / w);
-          o.vy = Math.max(o.vy, transfer * 0.5);
+          // A real landing nudges the crate; merely standing on it does not.
+          if (p.vy > 60) o.vy = Math.max(o.vy, Math.min(p.vy, 220 / w) * 0.5);
           p.vy = 0;
         }
       } else {
         p.y = o.y + o.h;
         if (eg.y < 0) p.grounded = true;
         if (p.vy < 0) {
-          const transfer = Math.max(p.vy, -220 / w);
-          o.vy = Math.min(o.vy, transfer * 0.5);
+          if (p.vy < -60) o.vy = Math.min(o.vy, Math.max(p.vy, -220 / w) * 0.5);
           p.vy = 0;
         }
       }
@@ -468,6 +525,7 @@ export class Game {
         // Crate didn't move (wall behind it) — stop the player
         if (dir > 0) p.x = o.x - p.w; else p.x = o.x + o.w;
         if (Math.sign(p.vx) === dir) p.vx = 0;
+        if (eg.x === dir) p.grounded = true;      // leaning on it counts as standing
       } else {
         // Crate moved — keep player flush with crate
         if (dir > 0) p.x = o.x - p.w; else p.x = o.x + o.w;
@@ -519,6 +577,7 @@ export class Game {
       plates: new Set(this._activePlates),
       t: this.t, elapsed: this.elapsed, state: this.state,
       deathT: this.deathT, winT: this.winT, slow: this.slow,
+      flips: this.flips, shards: this.shards,
     };
   }
   restore(s) {
@@ -534,6 +593,7 @@ export class Game {
     this._activePlates = new Set(s.plates);
     this.t = s.t; this.elapsed = s.elapsed; this.state = s.state;
     this.deathT = s.deathT; this.winT = s.winT; this.slow = s.slow;
+    this.flips = s.flips; this.shards = s.shards;
     this.fx.length = 0;
   }
 }

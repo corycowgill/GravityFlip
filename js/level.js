@@ -40,6 +40,7 @@ export class Level {
     }
 
     this.grid = grid;
+    this.shardsTotal = grid.reduce((n, t) => n + (t === T.SHARD ? 1 : 0), 0);
     this.baseGrid = new Uint8Array(grid);
     this.spawn = spawn;
     this.objects = objects;

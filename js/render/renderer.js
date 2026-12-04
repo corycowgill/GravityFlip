@@ -320,6 +320,14 @@ export class Renderer3D {
         break;
       }
       case "objBounce": this.rings.spawn(x, y, 0.2, 1.6, 0.35, GREEN); break;
+      case "shard": {
+        P.burst(x, y, 0.2, 60, 8, 0.7, [GOLD, WHITE, 0xfff0b0], 0.14);
+        this.rings.spawn(x, y, 0.3, 3.2, 0.5, GOLD, { thick: 0.09 });
+        this.rings.spawn(x, y, 0.3, 1.6, 0.3, WHITE, { thick: 0.16 });
+        this.ripple(x, y, 0.6);
+        this.aberration = Math.max(this.aberration, 0.35);
+        break;
+      }
       case "glass": {
         const gx = e.gx + 0.5 - COLS / 2, gy = ROWS / 2 - e.gy - 0.5;
         const vx = e.vx * U, vy = -e.vy * U;
@@ -553,6 +561,15 @@ export class Renderer3D {
       else { d.mesh.scale.set(1, k, 1); d.mesh.position.y = d.y + (1 - k) * 0.5; }
       d.mesh.position.z = -da * 0.2;
       for (const g of d.glow) g.emissiveIntensity = 4 - da * 3.2 + (game.doorAnimTarget ? 0 : Math.sin(this.time * 3 + d.gy) * 0.6);
+    }
+    for (const sh of view.shards) {
+      sh.group.visible = game.level.grid[sh.i] === T.SHARD;
+      if (!sh.group.visible) continue;
+      const t = this.time + sh.phase;
+      sh.group.position.y = sh.y + Math.sin(t * 2.2) * 0.07;
+      sh.gem.rotation.set(0.25, t * 1.8, 0.2);
+      sh.ring.rotation.set(Math.sin(t * 0.9) * 0.9, t * 1.1, 0);
+      if (Math.random() < dt * 5) P.spawn(sh.x + rand(-0.3, 0.3), sh.y + rand(-0.3, 0.3), 0.2, rand(-0.3, 0.3), rand(0.2, 0.8), 0, rand(0.4, 0.8), GOLD, rand(0.05, 0.1), { kind: 0, drag: 1.5 });
     }
     for (const g of view.glass) {
       const there = game.level.grid[g.i] === T.GLASS;

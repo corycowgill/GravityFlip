@@ -657,6 +657,21 @@ for i, seedv in enumerate((3, 11, 23)):
     bmesh.ops.scale(bm, vec=Vector((1.0, 0.55, 0.8)), verts=bm.verts)
     finish(bm, f"shard_{'abc'[i]}", M.shell, smooth_angle=0)
 
+# Collectible data shard: a faceted crystal inside a thin orbit ring.
+M.shard_core = mat("shard_core", "#3a2a08", 0.1, 0.18, "#ffd35c", 3.0)
+def data_shard():
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.2, radius2=0.0, depth=0.3)
+    bmesh.ops.translate(bm, vec=Vector((0, 0, 0.15)), verts=bm.verts)
+    top = bm.verts[:]
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.0, radius2=0.2, depth=0.3)
+    bmesh.ops.translate(bm, vec=Vector((0, 0, -0.15)), verts=[v for v in bm.verts if v not in top])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(math.pi / 2, 3, "X"))
+    return finish(bm, "shard_gem", M.shard_core, smooth_angle=0)
+data_shard()
+torus("shard_ring", 0.34, 0.018, axis="Y", seg=40, rseg=6, material=M.gold_metal)
+
 # ================================================================= EXPORT
 assets = [o for o in COL.objects]
 print(f"== exporting {len(assets)} objects")

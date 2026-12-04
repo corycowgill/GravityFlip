@@ -101,7 +101,8 @@ export class AudioFx {
     this._tone({ freq: 70, type: "sine", dur: 0.09, gain: Math.min(0.5, 0.2 + 0.25 * k), decay: 0.8, slideTo: 38 });
   }
   pickup() {
-    this._tone({ freq: 880, type: "triangle", dur: 0.08, gain: 0.25, decay: 0.6 });
+    const t0 = this.ctx ? this.ctx.currentTime : 0;
+    [880, 1320, 1760].forEach((f, i) => this._tone({ freq: f, type: "triangle", dur: 0.09, gain: 0.2, decay: 0.7, when: t0 + i * 0.06 }));
   }
 
   _tone({ freq = 440, type = "sine", dur = 0.1, gain = 0.3, decay = 0.6, when = 0, slideTo = null }) {

@@ -169,6 +169,7 @@ export class LevelView {
     this.lasers = [];
     this.ice = [];
     this.exit = null;
+    this.shards = [];
     this._build();
   }
 
@@ -284,6 +285,7 @@ export class LevelView {
         else if (t === T.CONVEYOR_R) beltR.push([x, y]);
         else if (t === T.CONVEYOR_L) beltL.push([x, y]);
         else if (t === T.EXIT) this._buildExit(x, y);
+        else if (t === T.SHARD) this._buildShard(i, x, y);
         else if (t === T.PLATE) {
           const b = assets.make("plate_base"); b.position.set(x, y, 0);
           const btn = assets.make("plate_button", { cloneMaterials: true }); btn.position.set(x, y, 0);
@@ -340,6 +342,25 @@ export class LevelView {
       const b = new THREE.Mesh(front, mat); b.position.set(x, y + 0.2, FRONT + 0.03); b.renderOrder = 6;
       this.group.add(a, b);
     }
+  }
+
+  // Optional collectible: a spinning crystal in an orbit ring.
+  _buildShard(i, x, y) {
+    const g = new THREE.Group(); g.position.set(x, y, 0.1);
+    const gem = this.assets.make("shard_gem", { shadow: false });
+    const ring = this.assets.make("shard_ring", { shadow: false });
+    const halo = new THREE.Mesh(this._track(new THREE.PlaneGeometry(1.7, 1.7)), this._track(new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0xffd35c) } },
+      vertexShader: UV_VERT,
+      fragmentShader: `${GLSL_SAFE} uniform vec3 uColor; varying vec2 vUv; void main(){ float r = length(vUv * 2.0 - 1.0); float a = exp(-r * r * 5.0) * 0.16; gl_FragColor = vec4(scrub(uColor * a, 8.0), scrub(a)); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    })));
+    halo.renderOrder = 9;
+    const light = new THREE.PointLight(0xffc860, 1.6, 4, 2);
+    light.position.z = 0.6;
+    g.add(gem, ring, halo, light);
+    this.group.add(g);
+    this.shards.push({ i, x, y, group: g, gem, ring, phase: (x * 1.7 + y * 0.9) % 6.28 });
   }
 
   _buildExit(x, y) {

@@ -360,3 +360,24 @@ h2 {
   pointer-events: none;
 }
 .debug.hidden { display: none; }
+
+/* ---- goals: flips vs par, shard, stars ---- */
+.hud-goals { display: flex; gap: 10px; align-items: center; margin-top: 2px; }
+.hud-flips { font: 600 11px/1 var(--mono, ui-monospace, monospace); letter-spacing: 0.12em; color: rgba(223,232,255,0.7); }
+.hud-flips.over { color: rgba(255,140,120,0.85); }
+.hud-shard { font-size: 13px; line-height: 1; color: rgba(255,211,92,0.28); transition: color 0.2s, text-shadow 0.2s; }
+.hud-shard.got { color: #ffd35c; text-shadow: 0 0 10px rgba(255,211,92,0.9); }
+.hud-shard.hidden { display: none; }
+.hud-shard.pop { animation: shard-pop 0.45s ease-out; }
+@keyframes shard-pop { 0% { transform: scale(1); } 35% { transform: scale(2.2); } 100% { transform: scale(1); } }
+
+.star { color: rgba(223,232,255,0.18); }
+.star.on { color: #ffd35c; text-shadow: 0 0 10px rgba(255,211,92,0.7); }
+.win-stars { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 10px; align-items: flex-start; }
+.win-stars .goal { display: flex; gap: 10px; align-items: center; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(223,232,255,0.45); }
+.win-stars .goal.on { color: rgba(255,240,200,0.95); }
+.win-stars .star { font-size: 20px; line-height: 1; }
+.menu-stars { margin: -6px 0 10px; font-size: 13px; letter-spacing: 0.14em; color: #ffd35c; min-height: 1em; }
+
+.level-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.level-stars { font-size: 9px; letter-spacing: 1px; line-height: 1; }

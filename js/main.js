@@ -12,7 +12,7 @@ const loading = document.getElementById("loading");
 const debugEl = document.getElementById("debug");
 const engine = new Engine(canvas);
 const audio = new AudioFx();
-const save = new Save("gflab.v2");
+const save = new Save("gflab.v3");
 const game = new Game({ save, input: engine.input });
 const renderer = new Renderer3D(canvas);
 const ui = new UI({ engine, game, audio, save, levels: LEVELS });
@@ -25,6 +25,7 @@ renderer.onFx = (e) => {
     case "land": audio.land(); if (e.speed > 620) buzz(15); break;
     case "bounce": case "objBounce": audio.bounce(); buzz(20); break;
     case "glass": audio.shatter(); buzz(25); break;
+    case "shard": audio.pickup(); buzz(18); ui.onShard(); break;
     case "die": audio.die(); buzz([60, 30, 60]); break;
     case "win": audio.win(); buzz([20, 40, 20, 40, 60]); break;
     case "plate": if (e.on) audio.click(); break;

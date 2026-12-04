@@ -20,6 +20,10 @@ export class UI {
       timer:   document.getElementById("hud-timer"),
       best:    document.getElementById("hud-best"),
       intro:   document.getElementById("intro-toast"),
+      flips:   document.getElementById("hud-flips"),
+      shard:   document.getElementById("hud-shard"),
+      stars:   document.getElementById("win-stars"),
+      total:   document.getElementById("menu-stars"),
     };
     this._introShown = new Set(); // level ids whose intro has been shown this session
     this._wire();
@@ -45,7 +49,30 @@ export class UI {
       const best = this.save.getBest(this.game.def && this.game.def.id);
       if (best != null) this.el.best.textContent = `BEST ${best.toFixed(2)}`;
       else if (this.el.best) this.el.best.textContent = "";
+      this._updateHudGoals();
     }, 160);
+  }
+
+  // Flip counter against par, and whether the shard has been picked up.
+  _updateHudGoals() {
+    const g = this.game, def = g.def;
+    if (!def || !this.el.flips) return;
+    this.el.flips.textContent = `FLIPS ${g.flips} / ${def.par}`;
+    this.el.flips.classList.toggle("over", g.flips > def.par);
+    this.el.shard.classList.toggle("hidden", !g.shardsTotal);
+    this.el.shard.classList.toggle("got", g.shards >= g.shardsTotal);
+  }
+
+  onShard() {
+    this._updateHudGoals();
+    if (!this.el.shard) return;
+    this.el.shard.classList.remove("pop");
+    void this.el.shard.offsetWidth;        // restart the animation
+    this.el.shard.classList.add("pop");
+  }
+
+  _starsHtml(flags) {
+    return flags.map(on => `<span class="star${on ? " on" : ""}">★</span>`).join("");
   }
 
   _wire() {
@@ -101,6 +128,10 @@ export class UI {
   showMenu() {
     this._hideAll();
     this.el.menu.classList.remove("hidden");
+    if (this.el.total) {
+      const have = this.save.totalStars(), all = this.levels.length * 3;
+      this.el.total.textContent = have ? `★ ${have} / ${all}` : "";
+    }
     this.engine.input.setEnabled(false);
     this.game.state = "menu";
     this.currentOverlay = this.el.menu;
@@ -137,7 +168,9 @@ export class UI {
       const unlocked = i === 0 || prevCleared || cleared;
       const cell = document.createElement("div");
       cell.className = "level-cell " + (cleared ? "cleared" : (unlocked ? "unlocked" : "locked"));
-      cell.textContent = lvl.shortName || (i + 1);
+      const s = this.save;
+      cell.innerHTML = `<span class="level-id">${lvl.shortName || (i + 1)}</span>` +
+        `<span class="level-stars">${this._starsHtml([s.isCleared(lvl.id), !!s.data.shard[lvl.id], !!s.data.par[lvl.id]])}</span>`;
       if (unlocked) {
         cell.addEventListener("click", () => {
           this.audio.resume(); this.audio.click();
@@ -156,6 +189,7 @@ export class UI {
     this.el.name.textContent = def.name;
     this.engine.input.setEnabled(true);
     this.game.load(def);
+    this._updateHudGoals();
     this._maybeShowIntro(def);
   }
 
@@ -188,7 +222,14 @@ export class UI {
       this.engine.input.setEnabled(false);
       const best = this.save.getBest(info.id);
       this.el.stats.textContent =
-        `Time ${info.time.toFixed(2)}s · Best ${best ? best.toFixed(2) : "—"}s`;
+        `Time ${info.time.toFixed(2)}s · Best ${best ? best.toFixed(2) : "—"}s · ${info.flips} flip${info.flips === 1 ? "" : "s"}`;
+      if (this.el.stars) {
+        const goal = (on, label) => `<div class="goal${on ? " on" : ""}"><span class="star${on ? " on" : ""}">★</span><span>${label}</span></div>`;
+        this.el.stars.innerHTML =
+          goal(true, "Cleared") +
+          goal(info.allShards, info.allShards ? "Shard collected" : "Shard missed") +
+          goal(info.underPar, info.underPar ? `Par ${info.par} — in ${info.flips}` : `Par ${info.par} flips — took ${info.flips}`);
+      }
       this.currentOverlay = this.el.win;
     }, 600);
   }

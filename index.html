@@ -26,6 +26,7 @@
       <div class="hud-center">
         <span id="hud-timer" class="hud-timer">0.00</span>
         <span id="hud-best" class="hud-best"></span>
+        <span class="hud-goals"><span id="hud-flips" class="hud-flips">FLIPS 0 / 0</span><span id="hud-shard" class="hud-shard" title="Shard">&#9670;</span></span>
       </div>
       <div class="hud-right">
         <button class="ghost" id="btn-restart" aria-label="Restart level">&#x21bb;</button>
@@ -50,6 +51,7 @@
         <span class="t-lab">LAB</span>
       </div>
       <p class="tagline">Rotate the world. Don't fall apart.</p>
+      <p id="menu-stars" class="menu-stars"></p>
       <div class="menu-buttons">
         <button class="primary" id="btn-play">Play</button>
         <button id="btn-levels">Levels</button>
@@ -68,7 +70,9 @@
       <h2>How to Play</h2>
       <ul class="how-list">
         <li><b>Goal:</b> reach the glowing exit.</li>
-        <li><b>You can't jump.</b> You flip gravity.</li>
+        <li><b>You can't jump.</b> You flip gravity, and fall until something stops you.</li>
+        <li><b>You can flip in mid-air.</b> Your speed carries into the new fall.</li>
+        <li><b>Three stars a level:</b> clear it, grab the gold shard, and finish within par flips. They don't have to be the same run.</li>
         <li><b>Mobile:</b> swipe up / down / left / right.</li>
         <li><b>Desktop:</b> arrow keys or WASD.</li>
         <li><b>Tap / Space:</b> hold for slow-mo (later levels).</li>
@@ -79,6 +83,7 @@
 
     <div id="overlay-win" class="overlay hidden">
       <h2 class="win-title">CLEARED</h2>
+      <div id="win-stars" class="win-stars"></div>
       <p id="win-stats" class="win-stats"></p>
       <div class="menu-buttons">
         <button class="primary" id="btn-next">Next Level</button>
