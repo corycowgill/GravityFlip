@@ -1,236 +1,696 @@
-// UI: shows/hides DOM overlays and wires buttons to game actions.
+// The whole interface, drawn in WebGL by three.js: title, menus, level select,
+// win screen and HUD. It lives in its own scene with its own camera and is
+// rendered into the same HDR buffer as the game, so it gets the same bloom and
+// screen effects. Layout is in "units": the view is always 10 units tall.
+import * as THREE from "three";
+import {
+  loadFont, Text, Panel, Icon, Button, ICON, word3D, star3D, neonMaterials, clock, damp, sat, easeOut, easeBack,
+  CYAN, MAGENTA, GOLD, RED, INK, DIM,
+} from "./ui/kit.js";
+
+const VH = 10, FOV = 30;
+const CAM_Z = VH / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+const _v = new THREE.Vector3();
+
+// One screen: a set of items that animate in with a stagger and fade out together.
+class Screen {
+  constructor(name, o = {}) {
+    this.name = name;
+    this.root = new THREE.Group();
+    this.root.visible = false;
+    this.items = []; this.buttons = [];
+    this.on = false; this.t = 0; this.vis = 0;
+    this.dim = o.dim ?? 0;                 // how much the game behind is darkened
+    this.back = o.back || null;            // what Escape does
+    this.modal = o.modal ?? true;
+    this.layout = o.layout || (() => {});
+  }
+  add(obj, delay = 0, kind = "rise") {
+    this.root.add(obj);
+    this.items.push({ obj, delay, kind });
+    if (obj instanceof Button) this.buttons.push(obj);
+    obj.userData.b = obj.userData.b || new THREE.Vector3();
+    return obj;
+  }
+  show() { this.on = true; this.t = 0; this.root.visible = true; }
+  hide() { this.on = false; }
+  update(dt) {
+    if (this.on) { this.t += dt; this.vis = 1; } else this.vis = Math.max(0, this.vis - dt * 7);
+    this.root.visible = this.on || this.vis > 0;
+    if (!this.root.visible) return;
+    for (const it of this.items) {
+      const o = it.obj, b = o.userData.b;
+      const a = this.on ? easeOut((this.t - it.delay) / 0.34) : 1;
+      const hold = o.userData.gone ? 0 : 1;
+      if (it.kind === "pop") {
+        o.scale.setScalar(Math.max(1e-4, easeBack((this.t - it.delay) / 0.5) * this.vis * hold) * (o.userData.s ?? 1));
+        o.position.copy(b);
+        continue;
+      }
+      o.position.set(b.x, b.y - (it.kind === "rise" ? (1 - a) * 0.4 : 0), b.z);
+      if (it.kind === "flip") o.rotation.x = (1 - a) * -1.45;
+      o.alpha = a * this.vis * hold * (o.userData.a ?? 1);
+    }
+  }
+}
+const place = (obj, x, y, z = 0) => { (obj.userData.b = obj.userData.b || new THREE.Vector3()).set(x, y, z); obj.position.set(x, y, z); return obj; };
+
 export class UI {
-  constructor({ engine, game, audio, save, levels }) {
-    this.engine = engine;
-    this.game = game;
-    this.audio = audio;
-    this.save = save;
-    this.levels = levels;
+  constructor({ engine, game, audio, save, levels, canvas }) {
+    this.engine = engine; this.game = game; this.audio = audio; this.save = save; this.levels = levels; this.canvas = canvas;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 1, 80);
+    this.camera.position.set(0, 0, CAM_Z);
+    this.vw = VH * 16 / 9; this.pxH = 720;
+    this.ptr = new THREE.Vector2(0, 0); this.ptrS = new THREE.Vector2(0, 0);   // pointer in NDC, raw and smoothed
+    this.hoverBtn = null; this.pressed = null; this.focus = null; this.focusVisible = false;
+    this.screens = {}; this.screen = null;
+    this.dim = 0;
+    this.ready = false;
+    this._introShown = new Set();
+    this.debugText = "";
+  }
 
-    this.el = {
-      menu:    document.getElementById("overlay-menu"),
-      levels:  document.getElementById("overlay-levels"),
-      how:     document.getElementById("overlay-how"),
-      win:     document.getElementById("overlay-win"),
-      hud:     document.getElementById("hud"),
-      touch:   document.getElementById("touch"),
-      grid:    document.getElementById("level-grid"),
-      name:    document.getElementById("level-name"),
-      stats:   document.getElementById("win-stats"),
-      timer:   document.getElementById("hud-timer"),
-      best:    document.getElementById("hud-best"),
-      intro:   document.getElementById("intro-toast"),
-      flips:   document.getElementById("hud-flips"),
-      shard:   document.getElementById("hud-shard"),
-      stars:   document.getElementById("win-stars"),
-      total:   document.getElementById("menu-stars"),
-    };
-    this._introShown = new Set(); // level ids whose intro has been shown this session
-    this._wire();
-    this._startHudTicker();
-
-    // Hook game callbacks
+  async init() {
+    this.font = await loadFont();
+    this._lights();
+    this._buildBackdrop();
+    this._buildLoading();
+    this._buildMenu();
+    this._buildLevels();
+    this._buildHow();
+    this._buildWin();
+    this._buildHud();
+    for (const s of Object.values(this.screens)) this.scene.add(s.root);
+    this._wireInput();
     this.game.onWin = (info) => this.showWin(info);
+    this.ready = true;
+    this.resize(this.canvas.clientWidth || 1280, this.canvas.clientHeight || 720);
+    this.screens.loading.show();
+    return this;
+  }
 
-    // Restart and back buttons via input events
-    this.engine.input.on("escape", () => {
-      if (this.currentOverlay === this.el.menu) return;
-      this.showMenu();
+  // ------------------------------------------------------------ scene dressing
+  _lights() {
+    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x20264a, 1.0));
+    const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(-4, 6, 9); this.scene.add(key);
+    this.sweep = new THREE.PointLight(0xffffff, 22, 16, 1.8); this.scene.add(this.sweep);
+  }
+  setEnvironment(tex) { this.scene.environment = tex; this.scene.environmentIntensity = 0.45; }
+
+  _buildBackdrop() {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uAlpha: { value: 0 }, uTime: clock, uAspect: { value: 16 / 9 } },
+      vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */`
+        uniform float uAlpha, uTime, uAspect; varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+          float r = length(p);
+          vec3 c = mix(vec3(0.010, 0.016, 0.045), vec3(0.030, 0.010, 0.050), vUv.y);
+          vec2 g = p * 11.0 + vec2(0.0, uTime * 0.12);
+          vec2 f = abs(fract(g) - 0.5);
+          float line = smoothstep(0.475, 0.5, max(f.x, f.y));
+          float cross = smoothstep(0.44, 0.5, min(f.x, f.y)) * line;      // brighter where grid lines meet
+          c += vec3(0.10, 0.55, 0.70) * (line * 0.16 + cross * 0.2) * smoothstep(0.15, 0.85, r);
+          float sweep = exp(-pow((vUv.y - fract(uTime * 0.06)) * 16.0, 2.0));
+          c += vec3(0.08, 0.30, 0.45) * sweep * 0.10;
+          float a = uAlpha * (0.90 + 0.10 * smoothstep(0.1, 0.75, r));
+          // viewfinder brackets in the four corners
+          vec2 q = vec2(uAspect, 1.0) * 0.5 / 1.1 - abs(p) - 0.03;   // the plane overhangs the view by 10%
+          float px = fwidth(p.y) * 1.5;
+          float br = max(smoothstep(px, 0.0, abs(q.x)) * step(0.0, q.y) * step(q.y, 0.09), smoothstep(px, 0.0, abs(q.y)) * step(0.0, q.x) * step(q.x, 0.09));
+          c = mix(c, vec3(0.36, 0.95, 1.0) * 1.3, br);
+          a = max(a, br * uAlpha);
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(c, a);
+        }`,
     });
+    this.backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+    this.backdrop.position.z = -8; this.backdrop.renderOrder = 0; this.backdrop.frustumCulled = false;
+    this.scene.add(this.backdrop);
   }
 
-  // Update the live timer + best-time display 6 times/sec — frequent enough
-  // to feel responsive without thrashing the DOM.
-  _startHudTicker() {
-    setInterval(() => {
-      if (this.game.state !== "play") return;
-      if (!this.el.timer) return;
-      this.el.timer.textContent = this.game.elapsed.toFixed(2);
-      const best = this.save.getBest(this.game.def && this.game.def.id);
-      if (best != null) this.el.best.textContent = `BEST ${best.toFixed(2)}`;
-      else if (this.el.best) this.el.best.textContent = "";
-      this._updateHudGoals();
-    }, 160);
-  }
-
-  // Flip counter against par, and whether the shard has been picked up.
-  _updateHudGoals() {
-    const g = this.game, def = g.def;
-    if (!def || !this.el.flips) return;
-    this.el.flips.textContent = `FLIPS ${g.flips} / ${def.par}`;
-    this.el.flips.classList.toggle("over", g.flips > def.par);
-    this.el.shard.classList.toggle("hidden", !g.shardsTotal);
-    this.el.shard.classList.toggle("got", g.shards >= g.shardsTotal);
-  }
-
-  onShard() {
-    this._updateHudGoals();
-    if (!this.el.shard) return;
-    this.el.shard.classList.remove("pop");
-    void this.el.shard.offsetWidth;        // restart the animation
-    this.el.shard.classList.add("pop");
-  }
-
-  _starsHtml(flags) {
-    return flags.map(on => `<span class="star${on ? " on" : ""}">★</span>`).join("");
-  }
-
-  _wire() {
-    const tap = (id, fn) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener("click", () => { this.audio.resume(); this.audio.click(); fn(); });
-    };
-    tap("btn-play", () => {
-      // Play first uncleared level, else first level
-      const next = this._firstUncleared() || this.levels[0];
-      this.startLevel(next);
+  _buildLoading() {
+    const s = this.screens.loading = new Screen("loading", { dim: 0.0, modal: false });
+    this.loadRings = [0.95, 0.72, 0.5].map((r, i) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 10, 64), neonMaterials([CYAN, MAGENTA, GOLD][i], { rim: 2.2 })[1]);
+      return m;
     });
-    tap("btn-levels", () => this.showLevels());
-    tap("btn-how", () => this.showHow());
-    tap("btn-levels-back", () => this.showMenu());
-    tap("btn-how-back", () => this.showMenu());
-    tap("btn-menu", () => this.showMenu());
-    tap("btn-restart", () => this.game.restart());
-    tap("btn-next", () => {
-      const idx = this.levels.findIndex(l => l.id === this.game.def.id);
-      const next = this.levels[idx + 1];
-      if (next) this.startLevel(next);
-      else this.showLevels();
-    });
-    tap("btn-replay", () => {
-      this._hideAll();
-      this.el.hud.classList.remove("hidden");
-      this.el.touch.classList.remove("hidden");
-      this.engine.input.setEnabled(true);
-      this.game.restart();
-    });
-    tap("btn-win-menu", () => this.showLevels());
+    const g = this.loadGyro = new THREE.Group(); g.add(...this.loadRings);
+    s.add(place(g, 0, 0.6), 0, "pop");
+    s.add(place(new Text(this.font, { face: "display", size: 0.3, text: "CALIBRATING GRAVITY", color: CYAN, boost: 1.4, track: 0.22, shimmer: 0.5 }), 0, -1.25), 0.1);
   }
 
-  _firstUncleared() {
-    for (const l of this.levels) {
-      if (!this.save.isCleared(l.id)) return l;
+  _buildMenu() {
+    const f = this.font;
+    const s = this.screens.menu = new Screen("menu", { dim: 0.8, layout: (vw, p) => this._layoutMenu(vw, p) });
+    const t = this.title = new THREE.Group();
+    this.wGrav = word3D(f, "GRAVITY", { size: 1.5, depth: 0.34, materials: neonMaterials(CYAN) });
+    this.wFlip = word3D(f, "FLIP", { size: 1.5, depth: 0.34, materials: neonMaterials(MAGENTA) });
+    this.wLab = word3D(f, "LAB", { size: 1.5, depth: 0.34, materials: neonMaterials(0xdfe9ff, { rim: 1.3 }) });
+    const gap = 0.6, total = this.wFlip.w + gap + this.wLab.w;
+    this.wGrav.position.y = 0.78;
+    this.wFlip.position.set(-total / 2 + this.wFlip.w / 2, -0.78, 0);
+    this.wLab.position.set(total / 2 - this.wLab.w / 2, -0.78, 0);
+    t.add(this.wGrav, this.wFlip, this.wLab);
+    this.flipTarget = 0; this.flipClock = 0;
+    s.add(t, 0, "pop");
+    this.tagline = s.add(new Text(f, { size: 0.36, text: "Rotate the world. Don't fall apart.", color: 0xb9c7e6 }), 0.18);
+    this.menuStars = new THREE.Group();
+    this.menuStarIcon = new Icon(ICON.star, { size: 0.34, color: GOLD, boost: 1.6 });
+    this.menuStarText = new Text(f, { face: "display", size: 0.24, color: GOLD, boost: 1.4, align: "left", track: 0.08 });
+    this.menuStars.add(this.menuStarIcon, this.menuStarText);
+    Object.defineProperty(this.menuStars, "alpha", { set: (v) => { this.menuStarIcon.alpha = v; this.menuStarText.alpha = v; } });
+    s.add(this.menuStars, 0.24);
+    this.btnPlay = s.add(new Button(f, { w: 5.2, h: 1.15, label: "PLAY", size: 0.5, primary: true, track: 0.3, textBoost: 1.6, onClick: () => this.startLevel(this._firstUncleared() || this.levels[0]) }), 0.28, "flip");
+    this.btnLevels = s.add(new Button(f, { w: 3.4, h: 0.9, label: "LEVELS", size: 0.25, edge: MAGENTA, onClick: () => this.showLevels() }), 0.36, "flip");
+    this.btnHow = s.add(new Button(f, { w: 3.4, h: 0.9, label: "HOW TO PLAY", size: 0.25, edge: MAGENTA, onClick: () => this.showHow() }), 0.42, "flip");
+    this.footer = s.add(new Text(f, { size: 0.26, text: "Swipe to flip gravity  ·  Arrow keys / WASD on desktop", color: DIM }), 0.55, "fade");
+  }
+  _layoutMenu(vw, portrait) {
+    if (!portrait) {
+      this.title.userData.s = 1;
+      place(this.title, 0, 2.55); place(this.tagline, 0, 0.62); place(this.menuStars, 0, 0.02);
+      place(this.btnPlay, 0, -1.2); this.btnPlay.resize(5.2, 1.15);
+      place(this.btnLevels, -1.85, -2.5); place(this.btnHow, 1.85, -2.5);
+      this.btnLevels.resize(3.4, 0.9); this.btnHow.resize(3.4, 0.9);
+      this.footer.maxWidth = 0; this.footer._str = null; this.footer.set("Swipe to flip gravity  ·  Arrow keys / WASD on desktop");
+      place(this.footer, 0, -3.75);
+    } else {
+      this.title.userData.s = 0.78;
+      place(this.title, 0, 4.3); place(this.tagline, 0, 2.3); place(this.menuStars, 0, 1.6);
+      place(this.btnPlay, 0, -0.1); this.btnPlay.resize(6.6, 1.4);
+      place(this.btnLevels, 0, -1.85); place(this.btnHow, 0, -3.25);
+      this.btnLevels.resize(6.6, 1.1); this.btnHow.resize(6.6, 1.1);
+      this.footer.maxWidth = 6.5; this.footer._str = null; this.footer.set("Swipe to flip gravity");
+      place(this.footer, 0, -4.9);
     }
-    return null;
   }
 
-  _hideAll() {
-    this.el.menu.classList.add("hidden");
-    this.el.levels.classList.add("hidden");
-    this.el.how.classList.add("hidden");
-    this.el.win.classList.add("hidden");
-    this.el.hud.classList.add("hidden");
-    this.el.touch.classList.add("hidden");
-    if (this.el.intro) this.el.intro.classList.add("hidden");
-    this.currentOverlay = null;
+  _buildLevels() {
+    const f = this.font;
+    const s = this.screens.levels = new Screen("levels", { dim: 1, back: () => this.showMenu(), layout: (vw, p) => this._layoutLevels(vw, p) });
+    this.lvHead = s.add(new Text(f, { face: "display", size: 0.5, text: "SELECT LAB", color: INK, boost: 1.3, align: "left", track: 0.12 }), 0);
+    this.lvTotalIcon = s.add(new Icon(ICON.star, { size: 0.36, color: GOLD, boost: 1.6 }), 0.05);
+    this.lvTotal = s.add(new Text(f, { face: "display", size: 0.26, color: GOLD, boost: 1.4, align: "right", track: 0.08 }), 0.05);
+    this.worldRows = [];
+    const worlds = [...new Set(this.levels.map((l) => l.world))];
+    worlds.forEach((w, wi) => {
+      const lv = this.levels.filter((l) => l.world === w);
+      const num = s.add(new Text(f, { face: "display", size: 0.2, text: "WORLD " + w, color: DIM, align: "left", track: 0.2 }), 0.06 + wi * 0.05);
+      const name = s.add(new Text(f, { face: "display", size: 0.3, text: (lv[0].worldName || "").toUpperCase(), color: CYAN, boost: 1.4, align: "left", track: 0.1 }), 0.06 + wi * 0.05);
+      const cells = lv.map((def, ci) => {
+        const b = new Button(f, { w: 1.46, h: 0.96, label: def.shortName, size: 0.25, labelY: 0.15, cut: 0.2, track: 0.04, onClick: () => this.startLevel(def) });
+        b.def = def;
+        b.stars = b.add2(new Icon(ICON.stars3, { size: 0.2, color: GOLD, boost: 1.6, off: 0x4a5878 }));
+        b.stars.position.set(0, -0.2, 0.02);
+        b.lock = b.add2(new Icon(ICON.lock, { size: 0.4, color: 0x5a6a8c }));
+        b.lock.position.set(0, 0, 0.02);
+        s.add(b, 0.1 + wi * 0.05 + ci * 0.03, "flip");
+        return b;
+      });
+      this.worldRows.push({ num, name, cells });
+    });
+    this.lvInfo = s.add(new Text(f, { size: 0.32, color: 0xb9c7e6, accent: GOLD, accentBoost: 1.4 }), 0.45, "fade");
+    this.lvBack = s.add(new Button(f, { w: 2.8, h: 0.82, label: "BACK", size: 0.24, labelX: 0.22, icon: ICON.back, iconX: -0.75, iconSize: 0.34, edge: MAGENTA, onClick: () => this.showMenu() }), 0.3, "flip");
   }
-
-  showMenu() {
-    this._hideAll();
-    this.el.menu.classList.remove("hidden");
-    if (this.el.total) {
-      const have = this.save.totalStars(), all = this.levels.length * 3;
-      this.el.total.textContent = have ? `★ ${have} / ${all}` : "";
+  _layoutLevels(vw, portrait) {
+    const rows = this.worldRows;
+    if (!portrait) {
+      place(this.lvHead, -7.3, 4.2); place(this.lvTotal, 7.3, 4.2); place(this.lvTotalIcon, 7.3 - this.lvTotal.w - 0.4, 4.22);
+      rows.forEach((r, i) => {
+        const y = 3.0 - i * 1.08;
+        place(r.num, -7.3, y + 0.24); place(r.name, -7.3, y - 0.16);
+        r.cells.forEach((c, j) => { c.resize(1.46, 0.96); place(c, -3.75 + j * 1.63, y); });
+      });
+      this.lvInfo.maxWidth = 0; place(this.lvInfo, 1.2, -3.85);
+      place(this.lvBack, -5.9, -3.85);
+    } else {
+      place(this.lvHead, -4.2, 8.1); place(this.lvTotal, 4.2, 8.1); place(this.lvTotalIcon, 4.2 - this.lvTotal.w - 0.4, 8.12);
+      rows.forEach((r, i) => {
+        const y = 7.0 - i * 2.1;
+        place(r.num, -4.2, y); place(r.name, -4.2 + r.num.w + 0.3, y);
+        r.cells.forEach((c, j) => { c.resize(1.12, 0.96); place(c, -3.72 + j * 1.24, y - 0.92); });
+      });
+      this.lvInfo.maxWidth = 8.2; place(this.lvInfo, 0, -5.75);
+      place(this.lvBack, 0, -7.2);
     }
-    this.engine.input.setEnabled(false);
-    this.game.state = "menu";
-    this.currentOverlay = this.el.menu;
+    this.lvInfo._str = null; this._levelInfo(this._infoCell || null);
   }
-
-  showHow() {
-    this._hideAll();
-    this.el.how.classList.remove("hidden");
-    this.currentOverlay = this.el.how;
-  }
-
-  showLevels() {
-    this._hideAll();
-    this.el.levels.classList.remove("hidden");
-    this._populateLevels();
-    this.currentOverlay = this.el.levels;
-  }
-
-  _populateLevels() {
-    const grid = this.el.grid;
-    grid.innerHTML = "";
-    let curWorld = -1;
-    let prevCleared = true; // first level always unlocked
-    for (let i = 0; i < this.levels.length; i++) {
-      const lvl = this.levels[i];
-      if (lvl.world !== curWorld) {
-        curWorld = lvl.world;
-        const h = document.createElement("div");
-        h.className = "world-header";
-        h.textContent = `World ${lvl.world} — ${lvl.worldName || ""}`;
-        grid.appendChild(h);
-      }
-      const cleared = this.save.isCleared(lvl.id);
-      const unlocked = i === 0 || prevCleared || cleared;
-      const cell = document.createElement("div");
-      cell.className = "level-cell " + (cleared ? "cleared" : (unlocked ? "unlocked" : "locked"));
-      const s = this.save;
-      cell.innerHTML = `<span class="level-id">${lvl.shortName || (i + 1)}</span>` +
-        `<span class="level-stars">${this._starsHtml([s.isCleared(lvl.id), !!s.data.shard[lvl.id], !!s.data.par[lvl.id]])}</span>`;
-      if (unlocked) {
-        cell.addEventListener("click", () => {
-          this.audio.resume(); this.audio.click();
-          this.startLevel(lvl);
-        });
-      }
-      grid.appendChild(cell);
+  _refreshLevels() {
+    const sv = this.save;
+    let prevCleared = true, next = null;
+    for (const r of this.worldRows) for (const c of r.cells) {
+      const id = c.def.id, cleared = sv.isCleared(id), unlocked = prevCleared || cleared;
+      const shard = !!sv.data.shard[id], par = !!sv.data.par[id];
+      c.enabled = unlocked;
+      c.label.dim = unlocked ? 1 : 0; c.stars.dim = unlocked ? 1 : 0; c.lock.dim = unlocked ? 0 : 1;
+      c.stars.setOn(cleared, shard, par);
+      const all = cleared && shard && par;
+      c.panel.setEdge(!unlocked ? 0x2c3650 : all ? GOLD : cleared ? CYAN : INK, !unlocked ? 1 : all ? 1.7 : 1.4);
+      c.panel.material.uniforms.uFillA.value = unlocked ? 0.74 : 0.5;
+      c.label.setColor(all ? GOLD : INK, 1.25);
+      c.panel.pulse = 0;
+      if (unlocked && !cleared && !next) next = c;
       prevCleared = cleared;
     }
+    if (next) next.panel.pulse = 1;
+    this.nextCell = next;
+    const have = sv.totalStars(), all = this.levels.length * 3;
+    this.lvTotal.set(`${have} / ${all}`);
+  }
+  _levelInfo(cell) {
+    this._infoCell = cell;
+    if (!cell) { this.lvInfo.set("Clear a lab to unlock the next one."); return; }
+    const d = cell.def;
+    if (!cell.enabled) { this.lvInfo.set(`${d.name.toUpperCase()}  ·  locked`); return; }
+    const best = this.save.getBest(d.id);
+    this.lvInfo.set(`${d.name.toUpperCase()}    par ^${d.par}^${best != null ? `    best ^${best.toFixed(2)}s^` : ""}`);
   }
 
+  _buildHow() {
+    const f = this.font;
+    const s = this.screens.how = new Screen("how", { dim: 1, back: () => this.showMenu(), layout: (vw, p) => this._layoutHow(vw, p) });
+    this.howHead = s.add(new Text(f, { face: "display", size: 0.5, text: "HOW TO PLAY", color: INK, boost: 1.3, track: 0.12 }), 0);
+    const lines = [
+      "^GOAL^   Reach the glowing exit.",
+      "^NO JUMPING^   You flip gravity, then fall until something stops you.",
+      "^MID-AIR^   You can flip while falling. Your speed carries into the new fall.",
+      "^THREE STARS^   Clear the lab, grab the gold shard, and finish within par flips. They don't have to be the same run.",
+      "^CONTROLS^   Swipe, or use the arrow keys / WASD. R restarts.",
+      "^SLOW-MO^   Hold a tap, or hold Space.",
+      "^DANGER^   Spikes, lasers and the void all kill you.",
+    ];
+    this.howLines = lines.map((str, i) => {
+      const bullet = s.add(new Icon(ICON.shard, { size: 0.26, color: [CYAN, MAGENTA][i % 2], boost: 1.6 }), 0.08 + i * 0.05);
+      const text = s.add(new Text(f, { size: 0.37, text: str, align: "left", valign: "top", color: 0xd4def5, accent: [CYAN, MAGENTA][i % 2], accentBoost: 1.5, leading: 1.38 }), 0.08 + i * 0.05);
+      return { bullet, text, str };
+    });
+    this.howBack = s.add(new Button(f, { w: 2.8, h: 0.82, label: "BACK", size: 0.24, labelX: 0.22, icon: ICON.back, iconX: -0.75, iconSize: 0.34, edge: MAGENTA, onClick: () => this.showMenu() }), 0.45, "flip");
+  }
+  _layoutHow(vw, portrait) {
+    const width = portrait ? 7.3 : 12.4, left = -width / 2 + 0.3;
+    let y = portrait ? 6.3 : 2.95;
+    place(this.howHead, 0, portrait ? 7.6 : 4.1);
+    for (const l of this.howLines) {
+      l.text.maxWidth = width; l.text._str = null; l.text.set(l.str);
+      place(l.bullet, left - 0.45, y - 0.13); place(l.text, left, y);
+      y -= l.text.h + 0.46;
+    }
+    place(this.howBack, 0, Math.min(y - 0.35, portrait ? -6.6 : -3.9));
+  }
+
+  _buildWin() {
+    const f = this.font;
+    const s = this.screens.win = new Screen("win", { dim: 0.72, back: () => this.showLevels(), layout: (vw, p) => this._layoutWin(vw, p) });
+    this.winTitle = s.add(word3D(f, "CLEARED", { size: 1.2, depth: 0.3, materials: neonMaterials(GOLD, { rim: 1.5 }) }), 0, "pop");
+    this.winGold = neonMaterials(GOLD, { face: 0.5, faceGlow: 0.35, rim: 1.8 });
+    this.winDull = neonMaterials(0x7286b0, { face: 0.08, faceGlow: 0.0, rim: 0.22 });
+    this.winStars = [0, 1, 2].map((i) => {
+      const star = star3D({ r: 0.62, materials: this.winDull });
+      const holder = s.add(new THREE.Group(), 0.3 + i * 0.26, "pop"); holder.add(star);
+      const head = s.add(new Text(f, { face: "display", size: 0.25, color: INK, boost: 1.3, track: 0.1 }), 0.4 + i * 0.26);
+      const sub = s.add(new Text(f, { size: 0.28, color: DIM }), 0.45 + i * 0.26, "fade");
+      return { star, holder, head, sub, rang: true };
+    });
+    this.winStats = s.add(new Text(f, { size: 0.38, color: 0xb9c7e6, accent: INK, accentBoost: 1.35 }), 1.1, "fade");
+    this.btnNext = s.add(new Button(f, { w: 4.6, h: 1.05, label: "NEXT LAB", size: 0.32, primary: true, track: 0.16, onClick: () => this._next() }), 1.15, "flip");
+    this.btnReplay = s.add(new Button(f, { w: 3.1, h: 0.9, label: "REPLAY", size: 0.24, edge: MAGENTA, onClick: () => this._replay() }), 1.22, "flip");
+    this.btnWinLevels = s.add(new Button(f, { w: 3.1, h: 0.9, label: "LEVELS", size: 0.24, edge: MAGENTA, onClick: () => this.showLevels() }), 1.28, "flip");
+  }
+  _layoutWin(vw, portrait) {
+    if (!portrait) {
+      this.winTitle.userData.s = 1; place(this.winTitle, 0, 3.35);
+      this.winStars.forEach((w, i) => { const x = (i - 1) * 3.4; w.holder.userData.s = 1; place(w.holder, x, 1.3, 0.2); place(w.head, x, 0.15); place(w.sub, x, -0.3); });
+      place(this.winStats, 0, -1.3);
+      this.btnNext.resize(4.6, 1.05); this.btnReplay.resize(3.1, 0.9); this.btnWinLevels.resize(3.1, 0.9);
+      place(this.btnReplay, -4.2, -2.75); place(this.btnNext, 0, -2.75); place(this.btnWinLevels, 4.2, -2.75);
+    } else {
+      this.winTitle.userData.s = 0.74; place(this.winTitle, 0, 5.7);
+      this.winStars.forEach((w, i) => { const x = (i - 1) * 2.7; w.holder.userData.s = 0.9; place(w.holder, x, 3.4, 0.2); place(w.head, x, 2.35); place(w.sub, x, 1.9); });
+      place(this.winStats, 0, 0.6);
+      this.btnNext.resize(6.8, 1.3); this.btnReplay.resize(6.8, 1.05); this.btnWinLevels.resize(6.8, 1.05);
+      place(this.btnNext, 0, -1.2); place(this.btnReplay, 0, -2.75); place(this.btnWinLevels, 0, -4.1);
+    }
+  }
+
+  _buildHud() {
+    const f = this.font;
+    const s = this.screens.hud = new Screen("hud", { modal: false });
+    this.hudPlate = s.add(new Panel({ w: 3.3, h: 1.5, cut: 0.34, fillA: 0.5, boost: 0.9, glow: 0.25, border: 0.022 }), 0, "fade");
+    this.hudTimer = s.add(new Text(f, { face: "display", size: 0.5, text: "0.00", color: INK, boost: 1.35, mono: true, track: 0.04 }), 0, "fade");
+    this.hudFlips = s.add(new Text(f, { face: "display", size: 0.2, text: "FLIPS 0 / 0", color: 0xa9b8d8, mono: true, track: 0.12 }), 0, "fade");
+    this.hudShard = s.add(new Icon(ICON.shard, { size: 0.3, color: 0x7a8aa8, solid: 0 }), 0, "fade");
+    this.hudBest = s.add(new Text(f, { face: "display", size: 0.16, color: DIM, mono: true, track: 0.16 }), 0, "fade");
+    this.hudName = s.add(new Text(f, { face: "display", size: 0.24, color: INK, accent: CYAN, boost: 1.15, align: "left", track: 0.08 }), 0, "fade");
+    this.btnMenu = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.menu, iconSize: 0.4, fillA: 0.55, onClick: () => this.showMenu() }), 0, "fade");
+    this.btnRestart = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.restart, iconSize: 0.46, fillA: 0.55, onClick: () => this.game.restart() }), 0, "fade");
+    this.toastPanel = s.add(new Panel({ w: 6, h: 0.9, cut: 0.2, fillA: 0.8, edge: MAGENTA, boost: 1.2, glow: 0.3, border: 0.02 }), 0, "fade");
+    this.toastText = s.add(new Text(f, { size: 0.32, color: INK, boost: 1.1 }), 0, "fade");
+    this.toastK = 0; this.toastT = 99;
+    this.toastPanel.userData.a = 0; this.toastText.userData.a = 0;
+    this.debug = new Text(f, { size: 0.22, color: 0x9dffb0, align: "left", valign: "bottom" });
+    this.debug.alpha = 0; this.scene.add(this.debug);
+    this.shardPop = 0; this.hudScale = 1;
+  }
+  _layoutHud(vw) {
+    const portrait = vw < 9.5;
+    const k = this.hudScale = THREE.MathUtils.clamp(vw / 13, 0.62, 1);
+    const top = VH / 2 - this.safeTop, L = -vw / 2 + this.safeSide, R = vw / 2 - this.safeSide;
+    const sc = (o) => { o.scale.setScalar(k); return o; };
+    place(sc(this.hudPlate), 0, top - 0.52 * k);
+    place(sc(this.hudTimer), 0, top - 0.5 * k);
+    place(sc(this.hudFlips), -0.2 * k, top - 0.97 * k);
+    place(sc(this.hudShard), 0, top - 0.97 * k);
+    place(sc(this.hudBest), 0, top - 1.47 * k);
+    place(sc(this.btnMenu), L + 0.7 * k, top - 0.68 * k);
+    place(sc(this.btnRestart), R - 0.7 * k, top - 0.68 * k);
+    this.hudName.align = portrait ? "center" : "left"; this.hudName._str = null; this.hudName.set(this._nameStr || "");
+    if (portrait) place(sc(this.hudName), 0, top - 1.95 * k); else place(sc(this.hudName), L + 1.4 * k, top - 0.68 * k);
+    this.toastY = top - (portrait ? 2.75 : 2.2) * k;
+    this.toastText.maxWidth = Math.min(vw - 1.4, 11) / k;
+    sc(this.toastText); sc(this.toastPanel);
+    this._fitToast();
+    place(this.debug, L + 0.3, -VH / 2 + 0.3);
+  }
+  _fitToast() {
+    const t = this.toastText; t._str = null; t.set(this._toastStr || "");
+    this.toastPanel.resize(t.w + 0.9, t.h + 0.62);
+    this.toastPanel.material.uniforms.uCut.value = 0.2;
+    place(this.toastPanel, 0, this.toastY); place(this.toastText, 0, this.toastY, 0.01);
+  }
+
+  // ------------------------------------------------------------ layout
+  resize(wPx, hPx) {
+    if (!this.ready) return;
+    const aspect = wPx / hPx;
+    this.pxW = wPx; this.pxH = hPx;
+    this.vw = VH * aspect;
+    this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
+    const far = (CAM_Z + 8) / CAM_Z;
+    this.backdrop.scale.set(this.vw * far * 1.1, VH * far * 1.1, 1);
+    this.backdrop.material.uniforms.uAspect.value = aspect;
+    // notches and rounded corners
+    const inset = this._insets();
+    this.safeTop = inset.top / hPx * VH; this.safeSide = Math.max(inset.left, inset.right) / hPx * VH;
+    const portrait = this.portrait = aspect < 1;
+    const fit = { menu: portrait ? [8, 12.5] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2] };
+    for (const [name, [dw, dh]] of Object.entries(fit)) {
+      const s = this.screens[name];
+      s.root.scale.setScalar(Math.min(this.vw / dw, (VH - this.safeTop) / dh, 1.15));
+      s.root.position.y = -this.safeTop / 2;
+      s.layout(this.vw, portrait);
+    }
+    this._layoutHud(this.vw);
+  }
+  _insets() {
+    if (!this._probe) {
+      const d = this._probe = document.createElement("div");
+      d.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)";
+      document.body.appendChild(d);
+    }
+    const cs = getComputedStyle(this._probe);
+    return { top: parseFloat(cs.paddingTop) || 0, left: parseFloat(cs.paddingLeft) || 0, right: parseFloat(cs.paddingRight) || 0 };
+  }
+
+  // ------------------------------------------------------------ input
+  _wireInput() {
+    const c = this.canvas, inp = this.engine.input;
+    const setPtr = (e) => {
+      const r = c.getBoundingClientRect();
+      this.ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+    };
+    // The game's own input asks us first: a press on a button never becomes a swipe.
+    inp.pointerFilter = (e) => {
+      this.audio.resume();
+      setPtr(e);
+      this.focusVisible = false;
+      const hit = this._hit(e.pointerType === "touch" ? 0.18 : 0);
+      if (hit) {
+        this.pressed = hit; hit.down = true; this._setHover(hit);
+        try { c.setPointerCapture(e.pointerId); } catch {}
+        return true;
+      }
+      return !!(this.screen && this.screen.modal);
+    };
+    c.addEventListener("pointermove", (e) => {
+      setPtr(e);
+      if (e.pointerType === "touch" && !this.pressed) return;
+      this.focusVisible = false;
+      this._setHover(this._hit(e.pointerType === "touch" ? 0.18 : 0));
+    });
+    const up = (e, cancel) => {
+      if (e.clientX !== undefined) setPtr(e);
+      const b = this.pressed;
+      this.pressed = null;
+      if (b) {
+        b.down = false;
+        if (!cancel && this._hit(e.pointerType === "touch" ? 0.3 : 0.05) === b) this._activate(b);
+      }
+      if (e.pointerType === "touch") this._setHover(null);
+    };
+    c.addEventListener("pointerup", (e) => up(e, false));
+    c.addEventListener("pointercancel", (e) => up(e, true));
+    c.addEventListener("pointerleave", () => { if (!this.pressed) this._setHover(null); });
+
+    inp.on("nav", (dir) => this._nav(dir));
+    inp.on("accept", () => { const b = this.focus && this._buttons().includes(this.focus) ? this.focus : this._default(); if (b) { this.focus = b; this.focusVisible = true; this._activate(b); } });
+    inp.on("back", () => { if (this.screen && this.screen.back) { this.audio.click(); this.screen.back(); } });
+    inp.on("escape", () => { if (!this.screen) this.showMenu(); });
+  }
+
+  _buttons() {
+    const list = [];
+    if (this.screen) list.push(...this.screen.buttons);
+    else if (this.screens.hud.on) list.push(...this.screens.hud.buttons);
+    return list.filter((b) => b.enabled || b.def);
+  }
+  _default() {
+    if (this.screen === this.screens.menu) return this.btnPlay;
+    if (this.screen === this.screens.win) return this.btnNext;
+    if (this.screen === this.screens.levels) return this.nextCell || this.lvBack;
+    if (this.screen === this.screens.how) return this.howBack;
+    return null;
+  }
+  // Which button is under the pointer? `pad` grows the target, in units.
+  _hit(pad = 0) {
+    let found = null;
+    for (const b of this._buttons()) {
+      if (b.alpha < 0.5) continue;
+      b.updateWorldMatrix(true, false);
+      let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (let i = 0; i < 4; i++) {
+        _v.set((i & 1 ? 0.5 : -0.5) * b.w + (i & 1 ? pad : -pad), (i & 2 ? 0.5 : -0.5) * b.h + (i & 2 ? pad : -pad), 0).applyMatrix4(b.matrixWorld).project(this.camera);
+        x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y);
+      }
+      if (this.ptr.x >= x0 && this.ptr.x <= x1 && this.ptr.y >= y0 && this.ptr.y <= y1) found = b;
+    }
+    return found;
+  }
+  _setHover(b) {
+    if (b === this.hoverBtn) return;
+    this.hoverBtn = b;
+    this.canvas.style.cursor = b && b.enabled ? "pointer" : "";
+    if (b && b.enabled) this.audio.hover();
+    if (this.screen === this.screens.levels) this._levelInfo(b && b.def ? b : null);
+  }
+  _activate(b) {
+    if (!b.enabled) return;
+    this.audio.resume(); this.audio.click();
+    if (b.onClick) b.onClick();
+  }
+  _nav(dir) {
+    const list = this._buttons().filter((b) => b.enabled);
+    if (!list.length) return;
+    if (!this.focusVisible || !list.includes(this.focus)) {
+      this.focus = (this.hoverBtn && list.includes(this.hoverBtn)) ? this.hoverBtn : (this._default() || list[0]);
+      this.focusVisible = true;
+    } else {
+      const d = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
+      const from = this.focus.getWorldPosition(new THREE.Vector3());
+      let best = null, bestScore = Infinity;
+      for (const b of list) {
+        if (b === this.focus) continue;
+        const p = b.getWorldPosition(_v), dx = p.x - from.x, dy = p.y - from.y;
+        const along = dx * d[0] + dy * d[1], across = Math.abs(dx * d[1]) + Math.abs(dy * d[0]);
+        if (along < 0.15) continue;
+        const score = along + across * 2.5;
+        if (score < bestScore) { bestScore = score; best = b; }
+      }
+      if (best) { this.focus = best; this.audio.hover(); }
+    }
+    if (this.screen === this.screens.levels) this._levelInfo(this.focus.def ? this.focus : null);
+  }
+
+  // ------------------------------------------------------------ flow
+  _set(name) {
+    for (const s of Object.values(this.screens)) if (s.name !== "hud" && s.on && s.name !== name) s.hide();
+    this.screen = name ? this.screens[name] : null;
+    if (this.screen) this.screen.show();
+    this.hoverBtn = null; this.pressed = null; this.focus = null;
+    this.canvas.style.cursor = "";
+  }
+  _hud(on) { const h = this.screens.hud; if (on && !h.on) h.show(); else if (!on) h.hide(); }
+  _firstUncleared() { return this.levels.find((l) => !this.save.isCleared(l.id)) || null; }
+
+  showMenu() {
+    this._hud(false); this._set("menu");
+    const have = this.save.totalStars(), all = this.levels.length * 3;
+    this.menuStarText.set(`${have} / ${all}`);
+    const w = 0.34 + 0.18 + this.menuStarText.w;
+    this.menuStarIcon.position.x = -w / 2 + 0.17; this.menuStarText.position.x = -w / 2 + 0.52;
+    this.menuStars.userData.gone = !have;
+    this.btnPlay.label.set(have || this.save.isCleared(this.levels[0].id) ? "CONTINUE" : "PLAY");
+    this.engine.input.setEnabled(false);
+    this.game.state = "menu";
+  }
+  showHow() { this._hud(false); this._set("how"); }
+  showLevels() {
+    this._hud(false);
+    this._refreshLevels();
+    this._set("levels");
+    this.resize(this.pxW, this.pxH);
+    this._levelInfo(null);
+    this.engine.input.setEnabled(false);
+  }
   startLevel(def) {
-    this._hideAll();
-    this.el.hud.classList.remove("hidden");
-    this.el.touch.classList.remove("hidden");
-    this.el.name.textContent = def.name;
+    this._set(null); this._hud(true);
+    this._nameStr = def.name.toUpperCase().replace(/^LAB (\S+)\s*\S\s*/, "^LAB $1^   ");
+    this.hudName._str = null; this.hudName.set(this._nameStr);
     this.engine.input.setEnabled(true);
     this.game.load(def);
-    this._updateHudGoals();
     this._maybeShowIntro(def);
   }
-
-  // Briefly show the level's intro text the first time the player enters it
-  // this session. Helps teach mechanics without nagging on every restart.
-  _maybeShowIntro(def) {
-    if (!this.el.intro || !def.intro) return;
-    if (this._introShown.has(def.id)) return;
-    this._introShown.add(def.id);
-    const el = this.el.intro;
-    el.textContent = def.intro;
-    el.classList.remove("hidden", "fading");
-    if (this._introHideTimer) clearTimeout(this._introHideTimer);
-    if (this._introDoneTimer) clearTimeout(this._introDoneTimer);
-    this._introHideTimer = setTimeout(() => {
-      el.classList.add("fading");
-      this._introDoneTimer = setTimeout(() => {
-        el.classList.add("hidden");
-        el.classList.remove("fading");
-      }, 320);
-    }, 2400);
+  _replay() { this._set(null); this._hud(true); this.engine.input.setEnabled(true); this.game.restart(); }
+  _next() {
+    const idx = this.levels.findIndex((l) => l.id === this.game.def.id), next = this.levels[idx + 1];
+    if (next) this.startLevel(next); else this.showLevels();
   }
+  // Show the level's hint the first time it is entered this session.
+  _maybeShowIntro(def) {
+    if (!def.intro || this._introShown.has(def.id)) { this.toastT = 99; return; }
+    this._introShown.add(def.id);
+    this._toastStr = def.intro; this._fitToast();
+    this.toastT = 0;
+  }
+  onShard() { this.shardPop = 1; }
 
   showWin(info) {
-    setTimeout(() => {
-      this._hideAll();
-      this.el.hud.classList.add("hidden");
-      this.el.touch.classList.add("hidden");
-      this.el.win.classList.remove("hidden");
-      this.engine.input.setEnabled(false);
+    clearTimeout(this._winTimer);
+    this._winTimer = setTimeout(() => {
+      if (this.game.state !== "win") return;
+      this._hud(false);
       const best = this.save.getBest(info.id);
-      this.el.stats.textContent =
-        `Time ${info.time.toFixed(2)}s · Best ${best ? best.toFixed(2) : "—"}s · ${info.flips} flip${info.flips === 1 ? "" : "s"}`;
-      if (this.el.stars) {
-        const goal = (on, label) => `<div class="goal${on ? " on" : ""}"><span class="star${on ? " on" : ""}">★</span><span>${label}</span></div>`;
-        this.el.stars.innerHTML =
-          goal(true, "Cleared") +
-          goal(info.allShards, info.allShards ? "Shard collected" : "Shard missed") +
-          goal(info.underPar, info.underPar ? `Par ${info.par} — in ${info.flips}` : `Par ${info.par} flips — took ${info.flips}`);
-      }
-      this.currentOverlay = this.el.win;
+      const rows = [
+        [true, "CLEARED", "lab complete"],
+        [info.allShards, "SHARD", info.allShards ? "collected" : "missed"],
+        [info.underPar, `PAR ${info.par}`, info.underPar ? `done in ${info.flips}` : `took ${info.flips} flips`],
+      ];
+      this.winStars.forEach((w, i) => {
+        const [on, head, sub] = rows[i];
+        w.on = on; w.rang = false;
+        w.star.material = on ? this.winGold : this.winDull;
+        w.head.set(head); w.head.setColor(on ? GOLD : 0x8794b4, on ? 1.4 : 1);
+        w.sub.set(sub);
+      });
+      this.winStats.set(`TIME ^${info.time.toFixed(2)}s^      BEST ^${best != null ? best.toFixed(2) + "s" : "—"}^      FLIPS ^${info.flips}^`);
+      const last = this.levels[this.levels.length - 1].id === info.id;
+      this.btnNext.label.set(last ? "ALL LABS" : "NEXT LAB");
+      this._set("win");
+      this.engine.input.setEnabled(false);
     }, 600);
+  }
+
+  loaded() { this.screens.loading.hide(); }
+
+  // ------------------------------------------------------------ per frame
+  update(dt) {
+    if (!this.ready) return;
+    clock.value += dt;
+    const t = clock.value, g = this.game;
+    this.ptrS.x = damp(this.ptrS.x, this.ptr.x, 6, dt); this.ptrS.y = damp(this.ptrS.y, this.ptr.y, 6, dt);
+    const scr = this.screen;
+    this.dim = damp(this.dim, scr ? scr.dim : 0, 7, dt);
+    this.backdrop.material.uniforms.uAlpha.value = this.dim;
+    this.backdrop.visible = this.dim > 0.004;
+    this.sweep.position.set(Math.sin(t * 0.7) * 7, 2.5 + Math.cos(t * 0.9) * 2, 4.5);
+
+    for (const s of Object.values(this.screens)) s.update(dt);
+
+    // buttons: hover / focus / press
+    const active = this._buttons();
+    _v.set(this.ptr.x * this.vw / 2, this.ptr.y * VH / 2, 0);
+    for (const s of Object.values(this.screens)) {
+      if (!s.root.visible) continue;
+      for (const b of s.buttons) {
+        const live = active.includes(b);
+        b.hovered = live && (b === this.hoverBtn || (this.focusVisible && b === this.focus));
+        if (!live) b.down = false;
+        const p = b.worldToLocal(_v.clone());
+        b.tick(dt, p.x, p.y);
+      }
+    }
+
+    const L = this.screens.loading;
+    if (L.root.visible) {
+      this.loadRings[0].rotation.set(t * 1.3, t * 0.7, 0);
+      this.loadRings[1].rotation.set(t * -0.9, 0, t * 1.6);
+      this.loadRings[2].rotation.set(0, t * 2.1, t * -1.2);
+    }
+
+    const M = this.screens.menu;
+    if (M.root.visible) {
+      // the title leans with the pointer; FLIP lives up to its name
+      this.title.rotation.y = this.ptrS.x * 0.22 + Math.sin(t * 0.5) * 0.05;
+      this.title.rotation.x = -this.ptrS.y * 0.14 + Math.sin(t * 0.37) * 0.03;
+      this.wGrav.letters.forEach((m, i) => { m.position.y = Math.sin(t * 1.5 - i * 0.55) * 0.06; m.rotation.x = Math.sin(t * 1.5 - i * 0.55 + 1) * 0.09; });
+      this.wLab.letters.forEach((m, i) => { m.position.y = Math.sin(t * 1.5 - 2 - i * 0.55) * 0.05; });
+      this.flipClock += dt;
+      const upsideDown = Math.round(this.flipTarget / Math.PI) % 2 === 1;
+      if (this.flipClock > (upsideDown ? 1.3 : 3.8)) { this.flipClock = 0; this.flipTarget += Math.PI; }
+      this.wFlip.letters.forEach((m, i) => { m.rotation.x = damp(m.rotation.x, this.flipTarget, 9 - i * 1.3, dt); });
+    }
+
+    const W = this.screens.win;
+    if (W.root.visible) {
+      this.winTitle.rotation.y = this.ptrS.x * 0.18;
+      this.winTitle.rotation.x = -this.ptrS.y * 0.1 + (1 - easeOut(W.t / 0.6)) * -1.6;
+      this.winTitle.letters.forEach((m, i) => { m.position.y = Math.sin(t * 2 - i * 0.6) * 0.05; });
+      this.winStars.forEach((w, i) => {
+        const a = sat((W.t - (0.3 + i * 0.26)) / 0.55);
+        w.star.rotation.y = (1 - easeOut(a)) * -7 + Math.sin(t * 1.4 + i) * (w.on ? 0.35 : 0.12);
+        w.star.rotation.x = Math.sin(t * 1.1 + i * 2) * 0.12;
+        if (W.on && !w.rang && a > 0.45) { w.rang = true; if (w.on) this.audio.star(i); }
+      });
+    }
+
+    const H = this.screens.hud;
+    if (H.root.visible && g.def) {
+      if (g.state === "play") this.hudTimer.set(g.elapsed.toFixed(2));
+      const over = g.flips > g.def.par;
+      this.hudFlips.set(`FLIPS ${g.flips} / ${g.def.par}`);
+      this.hudFlips.setColor(over ? RED : 0xa9b8d8, over ? 1.3 : 1);
+      const k = this.hudScale, has = g.shardsTotal > 0, got = has && g.shards >= g.shardsTotal;
+      const fw = this.hudFlips.w * k, gapW = has ? 0.42 * k : 0;
+      this.hudFlips.userData.b.x = -gapW / 2; this.hudShard.userData.b.x = fw / 2 + gapW / 2 - 0.02;
+      this.hudShard.userData.gone = !has;
+      this.hudShard.solid = got ? 1 : 0;
+      this.hudShard.setColor(got ? GOLD : 0x7a8aa8, got ? 1.8 : 1);
+      this.shardPop = Math.max(0, this.shardPop - dt * 2.5);
+      this.hudShard.scale.setScalar(k * (1 + Math.sin(this.shardPop * Math.PI) * 0.9));
+      this.hudShard.rotation.z = this.shardPop * 3;
+      const best = this.save.getBest(g.def.id);
+      this.hudBest.set(best != null ? `BEST ${best.toFixed(2)}` : "");
+      // level hint
+      this.toastT += dt;
+      this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state !== "win" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);
+      this.toastPanel.userData.a = this.toastK; this.toastText.userData.a = this.toastK;
+    }
+
+    const dbg = this.engine.debug && this.debugText;
+    this.debug.alpha = dbg ? 1 : 0;
+    if (dbg) this.debug.set(this.debugText);
   }
 }

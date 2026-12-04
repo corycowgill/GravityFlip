@@ -85,10 +85,12 @@ export class Input {
     this.keys = new Set();
     this.listeners = {
       flip: [], action: [], slow: [], restart: [], escape: [], debugToggle: [],
+      nav: [], accept: [], back: [],        // menu navigation, sent while gameplay input is off
     };
     this.slowHeld = false;
     this.enabled = true;
     this.lastFlipDir = null;
+    this.pointerFilter = null;   // (event) => true when the UI consumed the press
 
     // Gamepad axis state (so we only emit one flip per axis push)
     this._padAxisLatched = { x: 0, y: 0 };
@@ -106,6 +108,8 @@ export class Input {
     const HOLD_TIME = 260;
 
     c.addEventListener("pointerdown", (e) => {
+      // The interface gets first refusal: a press on a button is not a swipe.
+      if (this.pointerFilter && this.pointerFilter(e)) return;
       if (!this.enabled) return;
       active = true;
       sx = lastMoveX = e.clientX;
@@ -197,7 +201,18 @@ export class Input {
     if (this.keys.has(e.code)) return;
     this.keys.add(e.code);
     if (e.code === "Backquote") { this.emit("debugToggle"); return; }
-    if (!this.enabled) return;
+    if (!this.enabled) {
+      // Gameplay input is off, so a menu is up: the same keys drive it.
+      switch (e.code) {
+        case "ArrowUp": case "KeyW": this.emit("nav", "up"); e.preventDefault(); break;
+        case "ArrowDown": case "KeyS": this.emit("nav", "down"); e.preventDefault(); break;
+        case "ArrowLeft": case "KeyA": this.emit("nav", "left"); e.preventDefault(); break;
+        case "ArrowRight": case "KeyD": this.emit("nav", "right"); e.preventDefault(); break;
+        case "Enter": case "Space": this.emit("accept"); e.preventDefault(); break;
+        case "Escape": case "Backspace": this.emit("back"); break;
+      }
+      return;
+    }
     switch (e.code) {
       case "ArrowUp": case "KeyW": this.emit("flip", "up"); e.preventDefault(); break;
       case "ArrowDown": case "KeyS": this.emit("flip", "down"); e.preventDefault(); break;
@@ -221,7 +236,7 @@ export class Input {
   }
 
   _pollGamepad() {
-    if (!this.enabled) return;
+    const menu = !this.enabled;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     if (!pads) return;
     for (const pad of pads) {
@@ -230,17 +245,18 @@ export class Input {
       const down = (i) => pad.buttons[i] && pad.buttons[i].pressed;
       const wasDown = (i) => this._padButtonsPrev[i] === true;
       const press = (i, dir) => {
-        if (down(i) && !wasDown(i)) this.emit("flip", dir);
+        if (down(i) && !wasDown(i)) this.emit(menu ? "nav" : "flip", dir);
       };
       press(12, "up"); press(13, "down"); press(14, "left"); press(15, "right");
       // Slow-mo on left or right shoulder (4, 5)
-      const slowDown = down(4) || down(5);
+      const slowDown = !menu && (down(4) || down(5));
       if (slowDown && !this.slowHeld) { this.slowHeld = true; this.emit("slow", true); }
       else if (!slowDown && this.slowHeld) { this.slowHeld = false; this.emit("slow", false); }
       // A button (0) = action; Start (9) = restart; Back (8) = escape
-      if (down(0) && !wasDown(0)) this.emit("action");
-      if (down(9) && !wasDown(9)) this.emit("restart");
-      if (down(8) && !wasDown(8)) this.emit("escape");
+      if (down(0) && !wasDown(0)) this.emit(menu ? "accept" : "action");
+      if (down(1) && !wasDown(1) && menu) this.emit("back");
+      if (down(9) && !wasDown(9) && !menu) this.emit("restart");
+      if (down(8) && !wasDown(8)) this.emit(menu ? "back" : "escape");
 
       // Stash button state for next frame's edge detection
       this._padButtonsPrev = pad.buttons.map(b => b && b.pressed);
@@ -252,13 +268,13 @@ export class Input {
       const sy = Math.abs(ay) > TH ? Math.sign(ay) : 0;
       if (sx !== this._padAxisLatched.x) {
         this._padAxisLatched.x = sx;
-        if (sx === 1) this.emit("flip", "right");
-        else if (sx === -1) this.emit("flip", "left");
+        if (sx === 1) this.emit(menu ? "nav" : "flip", "right");
+        else if (sx === -1) this.emit(menu ? "nav" : "flip", "left");
       }
       if (sy !== this._padAxisLatched.y) {
         this._padAxisLatched.y = sy;
-        if (sy === 1) this.emit("flip", "down");
-        else if (sy === -1) this.emit("flip", "up");
+        if (sy === 1) this.emit(menu ? "nav" : "flip", "down");
+        else if (sy === -1) this.emit(menu ? "nav" : "flip", "up");
       }
       break; // first connected pad only
     }

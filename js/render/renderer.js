@@ -61,7 +61,9 @@ export class Renderer3D {
     this.onFx = null;       // (event) => void, for audio / haptics
   }
 
-  async init(assetUrl) {
+  // Stage 1: the GL context, the empty scene and the post chain. After this
+  // the interface can already draw (it shows the loading screen).
+  initGL() {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" });
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -92,6 +94,13 @@ export class Renderer3D {
     this.playerLight = new THREE.PointLight(CYAN, 3, 6.5, 2);
     this.scene.add(this.hemi, this.key, this.key.target, this.fillA, this.fillB, this.playerLight);
 
+    this._initPost();
+    this.glReady = true;
+  }
+
+  // Stage 2: the Blender-built models and everything made from them.
+  async loadAssets(assetUrl) {
+    const r = this.renderer;
     this.assets = await new Assets().load(assetUrl);
     this._buildBackdrop();
     this._buildPlayer();
@@ -111,11 +120,28 @@ export class Renderer3D {
     this.dynGroup = new THREE.Group();
     this.scene.add(this.dynGroup);
 
-    // --- post
+    this.resize();
+    this.ready = true;
+  }
+
+  // The interface is a second scene drawn into the same HDR buffer, before
+  // bloom, so menus and HUD glow and ripple with the rest of the picture.
+  setUI(ui) {
+    this.ui = ui;
+    ui.setEnvironment(this.scene.environment);
+    this.uiPass.scene = ui.scene; this.uiPass.camera = ui.camera; this.uiPass.enabled = true;
+    this.resize();
+  }
+
+  _initPost() {
+    const r = this.renderer;
     const size = r.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.lowPower ? 0 : 4 });
     this.composer = new EffectComposer(r, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.uiPass = new RenderPass(new THREE.Scene(), this.camera);
+    this.uiPass.clear = false; this.uiPass.clearDepth = true; this.uiPass.enabled = false;
+    this.composer.addPass(this.uiPass);
     this.composer.addPass(new ShaderPass(SanitizeShader));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), BLOOM, 0.42, 1.0);
     this.composer.addPass(this.bloom);
@@ -126,7 +152,6 @@ export class Renderer3D {
     this.resize();
     window.addEventListener("resize", () => this.resize());
     window.addEventListener("orientationchange", () => this.resize());
-    this.ready = true;
   }
 
   // ------------------------------------------------------------ construction
@@ -223,8 +248,9 @@ export class Renderer3D {
     this.camCenter.set(b.cx, b.cy + 0.5, 0);
     this.scene.fog.near = this.camDist + 0.5; this.scene.fog.far = this.camDist + 16;
     this.camera.updateProjectionMatrix();
-    this.particles.material.uniforms.uScale.value = h * this.pixelRatio / (2 * t) ;
+    if (this.particles) this.particles.material.uniforms.uScale.value = h * this.pixelRatio / (2 * t);
     this.final.uniforms.uAspect.value = w / h;
+    if (this.ui) this.ui.resize(w, h);
   }
 
   // Drop resolution if the device can't hold frame rate; creep back up if it can.
@@ -414,7 +440,11 @@ export class Renderer3D {
 
   // ------------------------------------------------------------ per-frame
   frame(game, alpha, dtReal, draw = true) {
-    if (!this.ready || !game.level) return;
+    if (!this.ready || !game.level) {
+      // still loading: only the interface has anything to show
+      if (this.glReady && draw) { if (this.ui) this.ui.update(Math.min(dtReal, 0.05)); this.composer.render(dtReal); }
+      return;
+    }
     const dtR = Math.min(dtReal, 0.05);
     if (draw) this._adaptQuality(dtReal);
     const menu = game.state === "menu";
@@ -674,6 +704,7 @@ export class Renderer3D {
     }
     this.bloom.strength = BLOOM + this.aberration * 0.2 + this.slow * 0.15;
 
+    if (this.ui) this.ui.update(dtR);
     if (draw) this.composer.render(dtR);
   }
 }

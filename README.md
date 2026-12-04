@@ -32,7 +32,9 @@ The shard and par stars do not have to be earned in the same run.
 | --- | --- |
 | `js/game.js`, `js/player.js`, `js/level.js`, `js/levels.js` | Deterministic 120 Hz simulation. No rendering code; it reports what happened through an event queue (`game.fx`). |
 | `js/render/` | three.js renderer: level builder, post-processing (bloom, shock ripples, chromatic aberration, grain), particles, debris, trails. |
+| `js/ui.js`, `js/ui/kit.js` | The whole interface, drawn in WebGL: 3D title, menus, level select, win screen and HUD. No DOM overlays. |
 | `assets/models/lab.glb` | All 3D art, exported from Blender. |
+| `assets/ui/` | Font atlas and glyph outlines for the interface, built by `tools/fonts/build_font.py`. |
 | `tools/blender/build_assets.py` | The Blender script that models, bakes and exports `lab.glb`. |
 | `scripts/human-solvable.mjs` | Audit proving every level, and every shard, can be reached with human timing. |
 | `scripts/shard-map.mjs`, `scripts/trace.mjs` | Level-design helpers: flips needed to reach each cell, and a step-by-step trace of an input sequence. |
@@ -47,6 +49,28 @@ blender -b -P tools/blender/build_assets.py -- --preview preview.png
 ```
 
 Tested with Blender 4.5. The script is fully procedural: it has no input files.
+
+## Interface
+
+The page is a single `<canvas>`. Menus, level select, the win screen and the HUD
+are three.js objects in their own scene, rendered into the same HDR buffer as
+the game so they share its bloom and screen effects:
+
+- text is drawn from a signed-distance-field atlas, so it stays sharp at any size,
+- panels, buttons and icons are single quads whose shapes are computed in the
+  fragment shader,
+- the title, "CLEARED" and the win-screen stars are extruded 3D meshes built
+  from the font's outlines.
+
+Mouse, touch, keyboard (arrows / Enter / Escape) and gamepad all drive it.
+
+To rebuild the font assets (Orbitron and Oxanium, both under the SIL Open Font
+License; see `tools/fonts/`):
+
+```sh
+pip install pillow numpy scipy fonttools
+python3 tools/fonts/build_font.py
+```
 
 ## Level fairness audit
 

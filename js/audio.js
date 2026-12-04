@@ -80,6 +80,14 @@ export class AudioFx {
     if (this._onCooldown("click", 40)) return;
     this._tone({ freq: 720, type: "square", dur: 0.04, gain: 0.18, decay: 0.5 });
   }
+  hover() {
+    if (this._onCooldown("hover", 50)) return;
+    this._tone({ freq: 1180, type: "sine", dur: 0.03, gain: 0.07, decay: 0.5 });
+  }
+  star(i = 0) {
+    this._tone({ freq: [784, 988, 1319][i] || 784, type: "triangle", dur: 0.16, gain: 0.26, decay: 0.75 });
+    this._tone({ freq: ([784, 988, 1319][i] || 784) * 2, type: "sine", dur: 0.1, gain: 0.1, decay: 0.7 });
+  }
   laser() {
     if (this._onCooldown("laser", 80)) return;
     this._tone({ freq: 1400, type: "sawtooth", dur: 0.12, gain: 0.07, decay: 0.5, slideTo: 700 });
