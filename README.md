@@ -11,8 +11,9 @@ It is a static site with no build step. Serve the folder and open it:
 python3 -m http.server 8000     # then http://localhost:8000
 ```
 
-Controls: arrow keys / WASD or swipe to flip gravity, `R` to restart,
-`` ` `` for the performance overlay.
+Controls: arrow keys / WASD or swipe to flip gravity, hold Space (or hold a
+tap) for slow motion, `R` to restart, `Esc` to pause, `` ` `` for the
+performance overlay.
 
 ## Goals
 
@@ -32,10 +33,13 @@ The shard and par stars do not have to be earned in the same run.
 | --- | --- |
 | `js/game.js`, `js/player.js`, `js/level.js`, `js/levels.js` | Deterministic 120 Hz simulation. No rendering code; it reports what happened through an event queue (`game.fx`). |
 | `js/render/` | three.js renderer: level builder, post-processing (bloom, shock ripples, chromatic aberration, grain), particles, debris, trails. |
-| `js/ui.js`, `js/ui/kit.js` | The whole interface, drawn in WebGL: 3D title, menus, level select, win screen and HUD. No DOM overlays. |
+| `js/ui.js`, `js/ui/kit.js` | The whole interface, drawn in WebGL: 3D title, menus, level select, pause, settings, win screen and HUD. No DOM overlays. |
+| `js/audio.js` | Sound: the soundtrack player (crossfades, pause / slow-motion / death treatments) and every sound effect, synthesized at run time. |
+| `assets/music/` | The soundtrack: seven seamless loops and `tracks.json`, which says where each one loops. |
 | `assets/models/lab.glb` | All 3D art, exported from Blender. |
 | `assets/ui/` | Font atlas and glyph outlines for the interface, built by `tools/fonts/build_font.py`. |
 | `tools/blender/build_assets.py` | The Blender script that models, bakes and exports `lab.glb`. |
+| `tools/music/` | How the soundtrack was made: the brief, the generator, the loop cutter and the mastering step. |
 | `scripts/human-solvable.mjs` | Audit proving every level, and every shard, can be reached with human timing. |
 | `scripts/shard-map.mjs`, `scripts/trace.mjs` | Level-design helpers: flips needed to reach each cell, and a step-by-step trace of an input sequence. |
 | `vendor/three/` | three.js r187 (MIT), vendored so the game runs offline. |
@@ -63,6 +67,9 @@ the game so they share its bloom and screen effects:
   from the font's outlines.
 
 Mouse, touch, keyboard (arrows / Enter / Escape) and gamepad all drive it.
+Pausing (the HUD button, `Esc`, Start on a gamepad, or the window losing
+focus) freezes the simulation behind a pause screen; Settings holds the music
+and effects levels, which are saved with your progress.
 
 To rebuild the font assets (Orbitron and Oxanium, both under the SIL Open Font
 License; see `tools/fonts/`):
@@ -71,6 +78,68 @@ License; see `tools/fonts/`):
 pip install pillow numpy scipy fonttools
 python3 tools/fonts/build_font.py
 ```
+
+## Sound
+
+### Soundtrack
+
+One piece for the menus and one per world. Each is a loop of about a minute
+that repeats without a gap or a skipped beat.
+
+| Plays in | Title | Tempo | Loop |
+| --- | --- | --- | --- |
+| Menus | Zero Point | 95 bpm | 24 bars, 60.6 s |
+| World 1 · Basics | First Principles | 100 bpm | 24 bars, 57.6 s |
+| World 2 · Timing | Clockwork | 135 bpm | 32 bars, 56.9 s |
+| World 3 · Objects | Heavy Lifting | 105 bpm | 28 bars, 64.0 s |
+| World 4 · Desync | Out of Phase | 105 bpm | 32 bars, 73.1 s |
+| World 5 · Chaos | Critical Mass | 130 bpm | 32 bars, 59.1 s |
+| World 6 · Fields | Weightless | 95 bpm | 28 bars, 70.7 s |
+
+The music follows the game. Pieces crossfade when you enter a world or return
+to the menu; behind the pause screen the music is muffled; slow motion and
+death drop its pitch; it ducks under the win jingle. Only the menu piece and
+the current world's piece are held decoded in memory, and the next world's
+file is fetched ahead of time so the change is immediate.
+
+Sound effects are not samples: `js/audio.js` builds each one from oscillators,
+FM bells and filtered noise, with a short room reverb. Pitched effects (the
+note under each flip, pickups, the win arpeggio) are tuned to the key of
+whichever piece is playing.
+
+### How the soundtrack was made
+
+The music was generated for this game with
+[ACE-Step 1.5](https://huggingface.co/ACE-Music/acestep-v15-xl-turbo) (the XL
+turbo checkpoint), an open music model released under the MIT licence, run
+through a Hugging Face Space that hosts it.
+`tools/music/brief.json` holds the text each piece was generated from.
+
+```sh
+pip install gradio_client numpy scipy librosa soundfile matplotlib
+export HF_TOKEN=...                                              # a Hugging Face read token
+python3 tools/music/generate.py tools/music/brief.json raw       # one 104 s take per piece
+for f in raw/*.wav; do python3 tools/music/mkloop.py "$f" "loops/$(basename "$f" .wav)" > "loops/$(basename "$f" .wav).json"; done
+python3 tools/music/master.py tools/music/brief.json loops assets/music
+```
+
+- **Choosing takes.** Three takes of each piece were generated and measured
+  with `tools/music/analyze.py`: loudness and level over time, steadiness of
+  the pulse, key, spectral balance, an AudioSet tagger to confirm there is no
+  voice in an instrumental, and a spectrogram. The take kept for each piece is
+  the one recorded as `seed` in the brief.
+- **Looping.** `mkloop.py` finds the take's exact tempo, then looks for two bar
+  lines a whole number of four-bar phrases apart where the music either side
+  matches, crossfades one into the other, and checks that the join is no more
+  of an event than the loop's other bar lines.
+- **Mastering.** `master.py` brings every loop to the same loudness (-16 LUFS,
+  plain gain, no limiter) and encodes it to MP3 with a copy of the loop's tail
+  in front and its head behind. The game loops between the two marked points,
+  so playback is seamless whatever delay a browser's MP3 decoder adds. Each
+  file is decoded again and its join checked.
+
+A seed is not guaranteed to give the same audio if the Space or its hardware
+changes, so the finished loops are committed rather than rebuilt.
 
 ## Level fairness audit
 

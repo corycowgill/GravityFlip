@@ -10,30 +10,39 @@ import { Renderer3D } from "./render/renderer.js";
 const canvas = document.getElementById("game");
 const boot = document.getElementById("boot");      // plain-text fallback, only until WebGL is up (or if it can't start)
 const engine = new Engine(canvas);
-const audio = new AudioFx();
 const save = new Save("gflab.v3");
+const audio = new AudioFx(save);
 const game = new Game({ save, input: engine.input });
 const renderer = new Renderer3D(canvas);
 const ui = new UI({ engine, game, audio, save, levels: LEVELS, canvas });
 
 // Sound + haptics for everything the simulation reports.
-const buzz = (p) => engine.input.vibrate(p);
+const buzz = (p) => { if (save.setting("haptics", true)) engine.input.vibrate(p); };
+const dirName = (g) => (g.y > 0 ? "down" : g.y < 0 ? "up" : g.x < 0 ? "left" : "right");
 renderer.onFx = (e) => {
   switch (e.type) {
-    case "flip": audio.flip(); buzz(8); break;
-    case "land": audio.land(); if (e.speed > 620) buzz(15); break;
+    case "flip": audio.flip(dirName(e.to)); buzz(8); break;
+    case "land": audio.land(e.speed); if (e.speed > 620) buzz(15); break;
     case "bounce": case "objBounce": audio.bounce(); buzz(20); break;
     case "glass": audio.shatter(); buzz(25); break;
     case "shard": audio.pickup(); buzz(18); ui.onShard(); break;
     case "die": audio.die(); buzz([60, 30, 60]); break;
     case "win": audio.win(); buzz([20, 40, 20, 40, 60]); break;
-    case "plate": if (e.on) audio.click(); break;
+    case "plate": if (e.on) audio.plate(); break;
     case "door": audio.door(e.open); break;
     case "laserOn": audio.laser(); break;
     case "thud": audio.thud(e.k); break;
   }
 };
-engine.input.on("flip", () => audio.resume());
+// The soundtrack follows the game: one piece for the menus, one per world,
+// muffled behind the pause screen, sagging in slow motion and on death.
+function scoreMusic() {
+  const inLevel = ui.inLevel && game.def;
+  audio.setTrack((inLevel && audio.trackForWorld(game.def.world)) || "menu");
+  const live = inLevel && !game.paused;
+  audio.setState(!!(inLevel && game.paused && ui.screen && ui.screen.name === "pause"), !!(live && game.slow && game.state === "play"), !!(live && game.state === "dead"));
+}
+audio.preload("menu");
 engine.input.setEnabled(false);
 
 function fail(err) {
@@ -60,6 +69,7 @@ async function start() {
         const info = renderer.renderer.info.render;
         ui.debugText = `${engine.fps.toFixed(0)} fps   ${info.calls} calls   ${(info.triangles / 1000).toFixed(0)}k tris   x${renderer.pixelRatio.toFixed(2)}`;
       }
+      scoreMusic();
       renderer.frame(game, alpha, dt);
     },
   });
@@ -74,8 +84,8 @@ async function start() {
 }
 start();
 
-document.addEventListener("visibilitychange", () => { if (document.hidden) engine.pause(); else engine.resume(); });
-window.addEventListener("blur", () => engine.pause());
-window.addEventListener("focus", () => engine.resume());
+// Leaving the tab or the window mid-level pauses the game rather than freezing it.
+document.addEventListener("visibilitychange", () => { if (document.hidden) { ui.pause(); engine.pause(); } else engine.resume(); });
+window.addEventListener("blur", () => ui.pause());
 
-window.__gf = { engine, game, ui, save, renderer, LEVELS };
+window.__gf = { engine, game, ui, save, renderer, audio, LEVELS };

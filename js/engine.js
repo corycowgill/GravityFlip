@@ -252,11 +252,11 @@ export class Input {
       const slowDown = !menu && (down(4) || down(5));
       if (slowDown && !this.slowHeld) { this.slowHeld = true; this.emit("slow", true); }
       else if (!slowDown && this.slowHeld) { this.slowHeld = false; this.emit("slow", false); }
-      // A button (0) = action; Start (9) = restart; Back (8) = escape
+      // A button (0) = action; B (1) = back; Start (9) = pause; Select (8) = restart
       if (down(0) && !wasDown(0)) this.emit(menu ? "accept" : "action");
       if (down(1) && !wasDown(1) && menu) this.emit("back");
-      if (down(9) && !wasDown(9) && !menu) this.emit("restart");
-      if (down(8) && !wasDown(8)) this.emit(menu ? "back" : "escape");
+      if (down(9) && !wasDown(9)) this.emit(menu ? "back" : "escape");      // Start: pause / resume
+      if (down(8) && !wasDown(8) && !menu) this.emit("restart");
 
       // Stash button state for next frame's edge detection
       this._padButtonsPrev = pad.buttons.map(b => b && b.pressed);

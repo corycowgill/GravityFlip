@@ -1,0 +1,90 @@
+{
+ "about": "Soundtrack loops. Play each file from loopStart and loop between loopStart and loopEnd (seconds).",
+ "worlds": {
+  "1": "basics",
+  "2": "timing",
+  "3": "objects",
+  "4": "desync",
+  "5": "chaos",
+  "6": "fields"
+ },
+ "tracks": {
+  "menu": {
+   "file": "menu.mp3",
+   "title": "Zero Point",
+   "loopStart": 0.75,
+   "loopEnd": 61.3816,
+   "bpm": 95.0,
+   "bars": 24,
+   "key": "F minor",
+   "root": 5,
+   "mode": "minor"
+  },
+  "basics": {
+   "file": "basics.mp3",
+   "title": "First Principles",
+   "loopStart": 0.75,
+   "loopEnd": 58.35,
+   "bpm": 100.0,
+   "bars": 24,
+   "key": "C major",
+   "root": 0,
+   "mode": "major"
+  },
+  "timing": {
+   "file": "timing.mp3",
+   "title": "Clockwork",
+   "loopStart": 0.75,
+   "loopEnd": 57.639,
+   "bpm": 135.0,
+   "bars": 32,
+   "key": "E major",
+   "root": 4,
+   "mode": "major"
+  },
+  "objects": {
+   "file": "objects.mp3",
+   "title": "Heavy Lifting",
+   "loopStart": 0.75,
+   "loopEnd": 64.75,
+   "bpm": 105.0,
+   "bars": 28,
+   "key": "F major",
+   "root": 5,
+   "mode": "major"
+  },
+  "desync": {
+   "file": "desync.mp3",
+   "title": "Out of Phase",
+   "loopStart": 0.75,
+   "loopEnd": 73.8934,
+   "bpm": 105.0,
+   "bars": 32,
+   "key": "C minor",
+   "root": 0,
+   "mode": "minor"
+  },
+  "chaos": {
+   "file": "chaos.mp3",
+   "title": "Critical Mass",
+   "loopStart": 0.75,
+   "loopEnd": 59.8269,
+   "bpm": 130.0,
+   "bars": 32,
+   "key": "F minor",
+   "root": 5,
+   "mode": "minor"
+  },
+  "fields": {
+   "file": "fields.mp3",
+   "title": "Weightless",
+   "loopStart": 0.75,
+   "loopEnd": 71.4869,
+   "bpm": 95.0,
+   "bars": 28,
+   "key": "B minor",
+   "root": 11,
+   "mode": "minor"
+  }
+ }
+}

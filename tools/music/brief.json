@@ -1,0 +1,70 @@
+{
+ "about": "The soundtrack brief. `tags` + bpm + key is the text the model was given; `seed` is the take that was kept; `plays_in` is the key that take actually came out in (the sound effects tune themselves to it).",
+ "space": "victor/ace-step-jam",
+ "model": "ACE-Music/acestep-v15-xl-turbo (ACE-Step 1.5 XL turbo, MIT licence)",
+ "tracks": {
+  "menu": {
+   "title": "Zero Point",
+   "world": null,
+   "bpm": 92,
+   "key": "D minor",
+   "seed": 33,
+   "plays_in": "F minor",
+   "tags": "instrumental, synthwave, chillwave, dreamy title theme, warm analog synth pads, slow arpeggiated synth, deep soft bass, gentle electronic drums, spacious reverb, nostalgic, mysterious, inviting"
+  },
+  "basics": {
+   "title": "First Principles",
+   "world": 1,
+   "bpm": 100,
+   "key": "A minor",
+   "seed": 11,
+   "plays_in": "C major",
+   "tags": "instrumental, minimal electronica, playful puzzle game music, plucky synth melody, soft mallet synth, light electronic beat, warm bass, curious, relaxed, clean"
+  },
+  "timing": {
+   "title": "Clockwork",
+   "world": 2,
+   "bpm": 112,
+   "key": "E minor",
+   "seed": 22,
+   "plays_in": "E major",
+   "tags": "instrumental, electronic, pulsing sequencer, ticking hi-hats, clockwork arpeggio, steady four on the floor kick, tense, focused, hypnotic, techno influenced puzzle game music"
+  },
+  "objects": {
+   "title": "Heavy Lifting",
+   "world": 3,
+   "bpm": 104,
+   "key": "G minor",
+   "seed": 22,
+   "plays_in": "F major",
+   "tags": "instrumental, electro funk, groovy synth bassline, mechanical percussion, clanky industrial hits, playful, chunky, bouncy, robotic factory, puzzle game music"
+  },
+  "desync": {
+   "title": "Out of Phase",
+   "world": 4,
+   "bpm": 108,
+   "key": "C minor",
+   "seed": 22,
+   "plays_in": "C minor",
+   "tags": "instrumental, IDM, glitch, off-kilter syncopated beat, dub delay echoes, detuned synths, phasing, wobbly, hypnotic, mysterious, electronic puzzle game music"
+  },
+  "chaos": {
+   "title": "Critical Mass",
+   "world": 5,
+   "bpm": 128,
+   "key": "F minor",
+   "seed": 11,
+   "plays_in": "F minor",
+   "tags": "instrumental, breakbeat, electro, energetic, driving bassline, fast arpeggios, bright synth stabs, punchy drums, urgent, exciting, arcade action"
+  },
+  "fields": {
+   "title": "Weightless",
+   "world": 6,
+   "bpm": 96,
+   "key": "B minor",
+   "seed": 33,
+   "plays_in": "B minor",
+   "tags": "instrumental, ambient electronic, ethereal, floating, weightless, shimmering synth pads, deep sub bass, slow majestic arpeggio, soft pulsing beat, cosmic, awe, cinematic synth"
+  }
+ }
+}

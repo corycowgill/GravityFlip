@@ -1,10 +1,10 @@
 // The whole interface, drawn in WebGL by three.js: title, menus, level select,
-// win screen and HUD. It lives in its own scene with its own camera and is
+// pause, settings, win screen and HUD. It lives in its own scene with its own camera and is
 // rendered into the same HDR buffer as the game, so it gets the same bloom and
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
 import {
-  loadFont, Text, Panel, Icon, Button, ICON, word3D, star3D, neonMaterials, clock, damp, sat, easeOut, easeBack,
+  loadFont, Text, Panel, Icon, Button, Slider, ICON, word3D, star3D, neonMaterials, clock, damp, sat, easeOut, easeBack,
   CYAN, MAGENTA, GOLD, RED, INK, DIM,
 } from "./ui/kit.js";
 
@@ -28,7 +28,7 @@ class Screen {
   add(obj, delay = 0, kind = "rise") {
     this.root.add(obj);
     this.items.push({ obj, delay, kind });
-    if (obj instanceof Button) this.buttons.push(obj);
+    if (obj instanceof Button || obj.isSlider) this.buttons.push(obj);
     obj.userData.b = obj.userData.b || new THREE.Vector3();
     return obj;
   }
@@ -80,6 +80,8 @@ export class UI {
     this._buildLevels();
     this._buildHow();
     this._buildWin();
+    this._buildPause();
+    this._buildSettings();
     this._buildHud();
     for (const s of Object.values(this.screens)) this.scene.add(s.root);
     this._wireInput();
@@ -167,25 +169,26 @@ export class UI {
     this.btnPlay = s.add(new Button(f, { w: 5.2, h: 1.15, label: "PLAY", size: 0.5, primary: true, track: 0.3, textBoost: 1.6, onClick: () => this.startLevel(this._firstUncleared() || this.levels[0]) }), 0.28, "flip");
     this.btnLevels = s.add(new Button(f, { w: 3.4, h: 0.9, label: "LEVELS", size: 0.25, edge: MAGENTA, onClick: () => this.showLevels() }), 0.36, "flip");
     this.btnHow = s.add(new Button(f, { w: 3.4, h: 0.9, label: "HOW TO PLAY", size: 0.25, edge: MAGENTA, onClick: () => this.showHow() }), 0.42, "flip");
-    this.footer = s.add(new Text(f, { size: 0.26, text: "Swipe to flip gravity  ·  Arrow keys / WASD on desktop", color: DIM }), 0.55, "fade");
+    this.btnSettings = s.add(new Button(f, { w: 3.4, h: 0.9, label: "SETTINGS", size: 0.25, edge: MAGENTA, onClick: () => this.showSettings() }), 0.48, "flip");
+    this.footer = s.add(new Text(f, { size: 0.26, text: "Swipe to flip gravity  ·  Arrow keys / WASD on desktop", color: DIM }), 0.6, "fade");
   }
   _layoutMenu(vw, portrait) {
     if (!portrait) {
       this.title.userData.s = 1;
       place(this.title, 0, 2.55); place(this.tagline, 0, 0.62); place(this.menuStars, 0, 0.02);
       place(this.btnPlay, 0, -1.2); this.btnPlay.resize(5.2, 1.15);
-      place(this.btnLevels, -1.85, -2.5); place(this.btnHow, 1.85, -2.5);
-      this.btnLevels.resize(3.4, 0.9); this.btnHow.resize(3.4, 0.9);
+      place(this.btnLevels, -3.7, -2.5); place(this.btnHow, 0, -2.5); place(this.btnSettings, 3.7, -2.5);
+      for (const b of [this.btnLevels, this.btnHow, this.btnSettings]) b.resize(3.4, 0.9);
       this.footer.maxWidth = 0; this.footer._str = null; this.footer.set("Swipe to flip gravity  ·  Arrow keys / WASD on desktop");
       place(this.footer, 0, -3.75);
     } else {
       this.title.userData.s = 0.78;
-      place(this.title, 0, 4.3); place(this.tagline, 0, 2.3); place(this.menuStars, 0, 1.6);
-      place(this.btnPlay, 0, -0.1); this.btnPlay.resize(6.6, 1.4);
-      place(this.btnLevels, 0, -1.85); place(this.btnHow, 0, -3.25);
-      this.btnLevels.resize(6.6, 1.1); this.btnHow.resize(6.6, 1.1);
+      place(this.title, 0, 4.75); place(this.tagline, 0, 2.75); place(this.menuStars, 0, 2.05);
+      place(this.btnPlay, 0, 0.45); this.btnPlay.resize(6.6, 1.4);
+      place(this.btnLevels, 0, -1.25); place(this.btnHow, 0, -2.55); place(this.btnSettings, 0, -3.85);
+      for (const b of [this.btnLevels, this.btnHow, this.btnSettings]) b.resize(6.6, 1.05);
       this.footer.maxWidth = 6.5; this.footer._str = null; this.footer.set("Swipe to flip gravity");
-      place(this.footer, 0, -4.9);
+      place(this.footer, 0, -5.25);
     }
   }
 
@@ -279,7 +282,7 @@ export class UI {
       "^NO JUMPING^   You flip gravity, then fall until something stops you.",
       "^MID-AIR^   You can flip while falling. Your speed carries into the new fall.",
       "^THREE STARS^   Clear the lab, grab the gold shard, and finish within par flips. They don't have to be the same run.",
-      "^CONTROLS^   Swipe, or use the arrow keys / WASD. R restarts.",
+      "^CONTROLS^   Swipe, or use the arrow keys / WASD. R restarts, Esc pauses.",
       "^SLOW-MO^   Hold a tap, or hold Space.",
       "^DANGER^   Spikes, lasers and the void all kill you.",
     ];
@@ -336,6 +339,71 @@ export class UI {
     }
   }
 
+  _buildPause() {
+    const f = this.font;
+    const s = this.screens.pause = new Screen("pause", { dim: 0.84, back: () => this.resume(), layout: (vw, p) => this._layoutPause(vw, p) });
+    this.pauseTitle = s.add(word3D(f, "PAUSED", { size: 1.15, depth: 0.28, materials: neonMaterials(CYAN) }), 0, "pop");
+    this.pauseName = s.add(new Text(f, { face: "display", size: 0.26, color: INK, accent: CYAN, boost: 1.15, track: 0.08 }), 0.1);
+    this.btnResume = s.add(new Button(f, { w: 5.2, h: 1.1, label: "RESUME", size: 0.42, primary: true, track: 0.24, textBoost: 1.6, onClick: () => this.resume() }), 0.14, "flip");
+    const small = (label, onClick, delay) => s.add(new Button(f, { w: 3.4, h: 0.9, label, size: 0.25, edge: MAGENTA, onClick }), delay, "flip");
+    this.btnPRestart = small("RESTART", () => this._replay(), 0.2);
+    this.btnPSettings = small("SETTINGS", () => this.showSettings(), 0.24);
+    this.btnPLevels = small("LEVELS", () => this.showLevels(), 0.28);
+    this.btnPMenu = small("MAIN MENU", () => this.showMenu(), 0.32);
+  }
+  _layoutPause(vw, portrait) {
+    const sm = [this.btnPRestart, this.btnPSettings, this.btnPLevels, this.btnPMenu];
+    if (!portrait) {
+      this.pauseTitle.userData.s = 1; place(this.pauseTitle, 0, 2.85); place(this.pauseName, 0, 1.6);
+      place(this.btnResume, 0, 0.3); this.btnResume.resize(5.2, 1.1);
+      sm.forEach((b, i) => { b.resize(3.4, 0.9); place(b, i % 2 ? 1.85 : -1.85, -1.15 - Math.floor(i / 2) * 1.1); });
+    } else {
+      this.pauseTitle.userData.s = 0.8; place(this.pauseTitle, 0, 4.9); place(this.pauseName, 0, 3.6);
+      place(this.btnResume, 0, 2.0); this.btnResume.resize(6.6, 1.35);
+      sm.forEach((b, i) => { b.resize(6.6, 1.05); place(b, 0, 0.35 - i * 1.3); });
+    }
+  }
+
+  _buildSettings() {
+    const f = this.font, au = this.audio;
+    const s = this.screens.settings = new Screen("settings", { dim: 1, back: () => this._settingsBack(), layout: (vw, p) => this._layoutSettings(vw, p) });
+    this.setHead = s.add(new Text(f, { face: "display", size: 0.5, text: "SETTINGS", color: INK, boost: 1.3, track: 0.12 }), 0);
+    this.slMusic = s.add(new Slider(f, { label: "MUSIC", value: au.vol.music, onChange: (v) => { au.setVolume("music", v); au.tick(v); } }), 0.08, "flip");
+    this.slSfx = s.add(new Slider(f, { label: "EFFECTS", value: au.vol.sfx, edge: MAGENTA, onChange: (v) => { au.setVolume("sfx", v); au.tick(v); } }), 0.14, "flip");
+    // phones and tablets only: desktops have nothing to shake
+    this.hasHaptics = typeof navigator !== "undefined" && typeof navigator.vibrate === "function" && matchMedia("(pointer: coarse)").matches;
+    this.btnHaptics = s.add(new Button(f, { w: 8, h: 0.95, cut: 0.22, label: "", size: 0.25, track: 0.1, fillA: 0.55, border: 0.02, onClick: () => {
+      const on = !this.save.setting("haptics", true);
+      this.save.setSetting("haptics", on); this._hapticsLabel();
+      if (on) this.engine.input.vibrate(20);
+    } }), 0.2, "flip");
+    this.btnHaptics.userData.gone = !this.hasHaptics; this.btnHaptics.enabled = this.hasHaptics;
+    this._hapticsLabel();
+    this.setNow = s.add(new Text(f, { face: "display", size: 0.22, color: DIM, accent: GOLD, accentBoost: 1.4, track: 0.14 }), 0.26, "fade");
+    this.setCredit = s.add(new Text(f, { size: 0.3, color: DIM, text: "Soundtrack generated for this game with ACE-Step 1.5, an open-source music model." }), 0.3, "fade");
+    this.setBack = s.add(new Button(f, { w: 2.8, h: 0.82, label: "BACK", size: 0.24, labelX: 0.22, icon: ICON.back, iconX: -0.75, iconSize: 0.34, edge: MAGENTA, onClick: () => this._settingsBack() }), 0.34, "flip");
+  }
+  _hapticsLabel() {
+    const on = this.save.setting("haptics", true);
+    this.btnHaptics.label.set(on ? "VIBRATION    ON" : "VIBRATION    OFF");
+    this.btnHaptics.label.setColor(on ? INK : DIM, on ? 1.25 : 1);
+    this.btnHaptics.panel.setEdge(on ? GOLD : 0x4a5878, on ? 1.4 : 1);
+  }
+  _layoutSettings(vw, portrait) {
+    const w = portrait ? 7.6 : 8.4;
+    let y = portrait ? 4.6 : (this.hasHaptics ? 2.4 : 2.0);
+    place(this.setHead, 0, portrait ? 6.3 : 3.9);
+    for (const row of [this.slMusic, this.slSfx, this.btnHaptics]) {
+      if (row.userData.gone) continue;
+      row.resize(w, 0.98); place(row, 0, y); y -= 1.28;
+    }
+    y -= portrait ? 0 : 0.25;
+    place(this.setNow, 0, y - 0.05);
+    this.setCredit.maxWidth = portrait ? 7.2 : 11; this.setCredit._str = null; this.setCredit.set("Soundtrack generated for this game with ACE-Step 1.5, an open-source music model.");
+    place(this.setCredit, 0, y - 0.85 - this.setCredit.h / 2);
+    place(this.setBack, 0, portrait ? Math.min(y - 3.2, -3.4) : -3.75);
+  }
+
   _buildHud() {
     const f = this.font;
     const s = this.screens.hud = new Screen("hud", { modal: false });
@@ -345,7 +413,7 @@ export class UI {
     this.hudShard = s.add(new Icon(ICON.shard, { size: 0.3, color: 0x7a8aa8, solid: 0 }), 0, "fade");
     this.hudBest = s.add(new Text(f, { face: "display", size: 0.16, color: DIM, mono: true, track: 0.16 }), 0, "fade");
     this.hudName = s.add(new Text(f, { face: "display", size: 0.24, color: INK, accent: CYAN, boost: 1.15, align: "left", track: 0.08 }), 0, "fade");
-    this.btnMenu = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.menu, iconSize: 0.4, fillA: 0.55, onClick: () => this.showMenu() }), 0, "fade");
+    this.btnMenu = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.pause, iconSize: 0.4, fillA: 0.55, onClick: () => this.pause() }), 0, "fade");
     this.btnRestart = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.restart, iconSize: 0.46, fillA: 0.55, onClick: () => this.game.restart() }), 0, "fade");
     this.toastPanel = s.add(new Panel({ w: 6, h: 0.9, cut: 0.2, fillA: 0.8, edge: MAGENTA, boost: 1.2, glow: 0.3, border: 0.02 }), 0, "fade");
     this.toastText = s.add(new Text(f, { size: 0.32, color: INK, boost: 1.1 }), 0, "fade");
@@ -396,7 +464,10 @@ export class UI {
     const inset = this._insets();
     this.safeTop = inset.top / hPx * VH; this.safeSide = Math.max(inset.left, inset.right) / hPx * VH;
     const portrait = this.portrait = aspect < 1;
-    const fit = { menu: portrait ? [8, 12.5] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2] };
+    const fit = {
+      menu: portrait ? [8, 13.4] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2],
+      pause: portrait ? [8.2, 13] : [13.5, 9.2], settings: portrait ? [8.6, 14.5] : [13.5, 9.6],
+    };
     for (const [name, [dw, dh]] of Object.entries(fit)) {
       const s = this.screens[name];
       s.root.scale.setScalar(Math.min(this.vw / dw, (VH - this.safeTop) / dh, 1.15));
@@ -430,6 +501,11 @@ export class UI {
       const hit = this._hit(e.pointerType === "touch" ? 0.18 : 0);
       if (hit) {
         this.pressed = hit; hit.down = true; this._setHover(hit);
+        if (hit.isSlider) {                      // a press on the bars sets the level and starts a drag
+          const x = this._localX(hit);
+          hit.dragging = x > hit.x0 - 0.45 && x < hit.x1 + 0.45;
+          if (hit.dragging) hit.dragTo(x);
+        }
         try { c.setPointerCapture(e.pointerId); } catch {}
         return true;
       }
@@ -437,6 +513,7 @@ export class UI {
     };
     c.addEventListener("pointermove", (e) => {
       setPtr(e);
+      if (this.pressed && this.pressed.isSlider) { if (this.pressed.dragging) this.pressed.dragTo(this._localX(this.pressed)); return; }
       if (e.pointerType === "touch" && !this.pressed) return;
       this.focusVisible = false;
       this._setHover(this._hit(e.pointerType === "touch" ? 0.18 : 0));
@@ -447,7 +524,7 @@ export class UI {
       this.pressed = null;
       if (b) {
         b.down = false;
-        if (!cancel && this._hit(e.pointerType === "touch" ? 0.3 : 0.05) === b) this._activate(b);
+        if (!cancel && !b.isSlider && this._hit(e.pointerType === "touch" ? 0.3 : 0.05) === b) this._activate(b);
       }
       if (e.pointerType === "touch") this._setHover(null);
     };
@@ -458,7 +535,12 @@ export class UI {
     inp.on("nav", (dir) => this._nav(dir));
     inp.on("accept", () => { const b = this.focus && this._buttons().includes(this.focus) ? this.focus : this._default(); if (b) { this.focus = b; this.focusVisible = true; this._activate(b); } });
     inp.on("back", () => { if (this.screen && this.screen.back) { this.audio.click(); this.screen.back(); } });
-    inp.on("escape", () => { if (!this.screen) this.showMenu(); });
+    inp.on("escape", () => this.pause());
+  }
+  // Pointer x in an item's own frame, in units.
+  _localX(obj) {
+    obj.updateWorldMatrix(true, false);
+    return obj.worldToLocal(_v.set(this.ptr.x * this.vw / 2, this.ptr.y * VH / 2, 0)).x;
   }
 
   _buttons() {
@@ -472,6 +554,8 @@ export class UI {
     if (this.screen === this.screens.win) return this.btnNext;
     if (this.screen === this.screens.levels) return this.nextCell || this.lvBack;
     if (this.screen === this.screens.how) return this.howBack;
+    if (this.screen === this.screens.pause) return this.btnResume;
+    if (this.screen === this.screens.settings) return this.slMusic;
     return null;
   }
   // Which button is under the pointer? `pad` grows the target, in units.
@@ -498,7 +582,9 @@ export class UI {
   }
   _activate(b) {
     if (!b.enabled) return;
-    this.audio.resume(); this.audio.click();
+    this.audio.resume();
+    if (b.isSlider) { b.set(b.value > 0 ? 0 : 0.7); return; }      // Enter on a level: mute / unmute
+    this.audio.click();
     if (b.onClick) b.onClick();
   }
   _nav(dir) {
@@ -507,6 +593,8 @@ export class UI {
     if (!this.focusVisible || !list.includes(this.focus)) {
       this.focus = (this.hoverBtn && list.includes(this.hoverBtn)) ? this.hoverBtn : (this._default() || list[0]);
       this.focusVisible = true;
+    } else if (this.focus.isSlider && (dir === "left" || dir === "right")) {
+      this.focus.nudge(dir === "left" ? -1 : 1);
     } else {
       const d = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
       const from = this.focus.getWorldPosition(new THREE.Vector3());
@@ -535,7 +623,43 @@ export class UI {
   _hud(on) { const h = this.screens.hud; if (on && !h.on) h.show(); else if (!on) h.hide(); }
   _firstUncleared() { return this.levels.find((l) => !this.save.isCleared(l.id)) || null; }
 
+  // True while a level is in progress (playing, paused, or just cleared).
+  get inLevel() {
+    const n = this.screen && this.screen.name;
+    return (!n && this.screens.hud.on) || n === "pause" || n === "win" || (n === "settings" && this._settingsFrom === "pause");
+  }
+  _leaveLevel() {
+    this.game.paused = false;
+    if (this.game.state === "play" || this.game.state === "dead") this.game.state = "menu";
+  }
+
+  pause() {
+    const g = this.game;
+    if (this.screen || !this.screens.hud.on || g.paused || (g.state !== "play" && g.state !== "dead")) return;
+    g.paused = true;
+    this.engine.input.setEnabled(false);
+    this._hud(false); this._set("pause");
+    this.pauseName.set(this._nameStr || "");
+    this.audio.pause(true);
+  }
+  resume() {
+    if (!this.game.paused) return;
+    this.game.paused = false;
+    this._set(null); this._hud(true);
+    this.engine.input.setEnabled(true);
+    this.audio.pause(false);
+  }
+  showSettings() {
+    this._settingsFrom = this.screen === this.screens.pause ? "pause" : "menu";
+    this._hud(false); this._set("settings");
+    this.slMusic.set(this.audio.vol.music, true); this.slSfx.set(this.audio.vol.sfx, true);
+  }
+  _settingsBack() {
+    if (this._settingsFrom === "pause" && this.game.paused) this._set("pause"); else this.showMenu();
+  }
+
   showMenu() {
+    this._leaveLevel();
     this._hud(false); this._set("menu");
     const have = this.save.totalStars(), all = this.levels.length * 3;
     this.menuStarText.set(`${have} / ${all}`);
@@ -545,9 +669,12 @@ export class UI {
     this.btnPlay.label.set(have || this.save.isCleared(this.levels[0].id) ? "CONTINUE" : "PLAY");
     this.engine.input.setEnabled(false);
     this.game.state = "menu";
+    const next = this._firstUncleared() || this.levels[0];
+    this.audio.preloadWorld(next.world);
   }
   showHow() { this._hud(false); this._set("how"); }
   showLevels() {
+    this._leaveLevel();
     this._hud(false);
     this._refreshLevels();
     this._set("levels");
@@ -597,6 +724,8 @@ export class UI {
       });
       this.winStats.set(`TIME ^${info.time.toFixed(2)}s^      BEST ^${best != null ? best.toFixed(2) + "s" : "—"}^      FLIPS ^${info.flips}^`);
       const last = this.levels[this.levels.length - 1].id === info.id;
+      const after = this.levels[this.levels.findIndex((l) => l.id === info.id) + 1];
+      if (after) this.audio.preloadWorld(after.world);
       this.btnNext.label.set(last ? "ALL LABS" : "NEXT LAB");
       this._set("win");
       this.engine.input.setEnabled(false);
@@ -651,6 +780,18 @@ export class UI {
       const upsideDown = Math.round(this.flipTarget / Math.PI) % 2 === 1;
       if (this.flipClock > (upsideDown ? 1.3 : 3.8)) { this.flipClock = 0; this.flipTarget += Math.PI; }
       this.wFlip.letters.forEach((m, i) => { m.rotation.x = damp(m.rotation.x, this.flipTarget, 9 - i * 1.3, dt); });
+    }
+
+    const P = this.screens.pause;
+    if (P.root.visible) {
+      this.pauseTitle.rotation.y = this.ptrS.x * 0.18 + Math.sin(t * 0.5) * 0.04;
+      this.pauseTitle.rotation.x = -this.ptrS.y * 0.1;
+      this.pauseTitle.letters.forEach((m, i) => { m.position.y = Math.sin(t * 1.3 - i * 0.6) * 0.045; });
+    }
+    const S = this.screens.settings;
+    if (S.root.visible) {
+      const tr = this.audio.nowPlaying;
+      this.setNow.set(this.audio.vol.music <= 0 ? "MUSIC OFF" : tr ? `NOW PLAYING   ^${tr.title.toUpperCase()}^` : "");
     }
 
     const W = this.screens.win;

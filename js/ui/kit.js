@@ -253,7 +253,7 @@ export class Panel extends THREE.Mesh {
 }
 
 // ------------------------------------------------------------------ icons
-export const ICON = { star: 0, shard: 1, lock: 2, menu: 3, restart: 4, back: 5, stars3: 6, play: 7 };
+export const ICON = { star: 0, shard: 1, lock: 2, menu: 3, restart: 4, back: 5, stars3: 6, play: 7, pause: 8 };
 const ICON_VS = /* glsl */`
   uniform vec2 uSize; varying vec2 vP;
   void main() { vP = position.xy * uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }`;
@@ -324,8 +324,11 @@ const ICON_FS = /* glsl */`
       float on = i < 0.5 ? uOn.x : (i < 1.5 ? uOn.y : uOn.z);
       a = ink(sdStar(q, 0.9, 0.45), 1.0, aa);
       c = mix(uOff, uColor, on);
-    } else {                                    // play triangle
+    } else if (uIcon < 7.5) {                   // play triangle
       a = 1.0 - smoothstep(-aa, aa, sdTri(p, vec2(-0.5, 0.7), vec2(-0.5, -0.7), vec2(0.75, 0.0)));
+    } else {                                    // pause bars
+      float d = min(sdBox(p - vec2(-0.36, 0.0), vec2(0.17, 0.66)), sdBox(p - vec2(0.36, 0.0), vec2(0.17, 0.66)));
+      a = 1.0 - smoothstep(-aa, aa, d);
     }
     a *= uAlpha;
     if (a < 0.003) discard;
@@ -405,6 +408,98 @@ export class Button extends THREE.Group {
     this.inner.rotation.x = damp(this.inner.rotation.x, tx, 14, dt);
     this.inner.rotation.y = damp(this.inner.rotation.y, ty, 14, dt);
     this.panel.hover = this.hot;
+  }
+}
+
+// ------------------------------------------------------------------ slider
+const METER_FS = /* glsl */`
+  uniform vec2 uSize; uniform vec3 uColor, uOff; uniform float uValue, uAlpha, uHot, uSteps;
+  varying vec2 vP;
+  void main() {
+    vec2 p = vP / uSize + 0.5;
+    float skew = 0.4 * uSize.y / uSize.x;                    // segments lean like the panels' cut corners
+    float x = (p.x - p.y * skew) / (1.0 - skew);
+    float xi = x * uSteps, cell = floor(xi), f = fract(xi);
+    float aa = max(fwidth(xi), 1e-4);
+    float seg = smoothstep(0.13 - aa, 0.13 + aa, f) * (1.0 - smoothstep(0.87 - aa, 0.87 + aa, f));
+    seg *= step(0.0, x) * step(x, 1.0);
+    float lit = step(cell + 0.5, uValue * uSteps + 0.01);
+    float lead = lit * step(uValue * uSteps - 1.0, cell + 0.5);
+    float grow = 0.55 + 0.45 * (cell + 1.0) / uSteps;        // bars get taller toward full
+    seg *= step(p.y, grow);
+    vec3 c = mix(uOff, uColor * (0.8 + 0.5 * lead + 0.3 * uHot), lit);
+    float a = seg * mix(0.7, 1.0, lit) * uAlpha;
+    if (a < 0.003) discard;
+    gl_FragColor = vec4(c, a);
+  }`;
+
+class Meter extends THREE.Mesh {
+  constructor(o = {}) {
+    super(QUAD, new THREE.ShaderMaterial(flat({
+      vertexShader: ICON_VS, fragmentShader: METER_FS,
+      uniforms: {
+        uSize: { value: new THREE.Vector2(o.w ?? 3, o.h ?? 0.4) }, uColor: { value: col(o.color ?? CYAN, o.boost ?? 1.5) }, uOff: { value: col(o.off ?? 0x46557a) },
+        uValue: { value: 0 }, uSteps: { value: o.steps ?? 10 }, uAlpha: { value: 1 }, uHot: { value: 0 },
+      },
+    })));
+    this.renderOrder = 20; this.frustumCulled = false; this._a = 1;
+  }
+  get alpha() { return this._a; }
+  set alpha(v) { this._a = v; this.material.uniforms.uAlpha.value = v; this.visible = v > 0.003; }
+}
+
+// A level you set by pressing or dragging along a row of bars (or with left / right).
+// It answers to the same hover / press / focus handling as a Button.
+export class Slider extends THREE.Group {
+  constructor(font, o = {}) {
+    super();
+    this.isSlider = true;
+    this.w = o.w ?? 8; this.h = o.h ?? 0.95;
+    this.steps = o.steps ?? 10;
+    this.value = -1;
+    this.onChange = o.onChange || null; this.onClick = null;
+    this.enabled = true; this.hot = 0; this.hovered = false; this.down = false;
+    this.inner = new THREE.Group(); this.add(this.inner);
+    this.panel = new Panel({ w: this.w, h: this.h, edge: o.edge ?? CYAN, cut: 0.22, fillA: 0.55, border: 0.02, glow: 0.3, boost: 1.15 });
+    this.label = new Text(font, { face: "display", size: o.size ?? 0.25, text: o.label ?? "", align: "left", color: INK, boost: 1.25, track: 0.1 });
+    this.meter = new Meter({ color: o.edge ?? CYAN, steps: this.steps });
+    this.num = new Text(font, { face: "display", size: o.size ?? 0.25, align: "right", mono: true, color: o.edge ?? CYAN, boost: 1.45, track: 0.04 });
+    this.label.position.z = this.meter.position.z = this.num.position.z = 0.02;
+    this.inner.add(this.panel, this.label, this.meter, this.num);
+    this.parts = [this.panel, this.label, this.meter, this.num];
+    this._a = 1;
+    this.resize(this.w, this.h);
+    this.set(o.value ?? 0.5, true);
+  }
+  resize(w, h) {
+    this.w = w; this.h = h;
+    this.panel.resize(w, h); this.panel.material.uniforms.uCut.value = 0.22;
+    this.x0 = -w / 2 + Math.min(2.6, w * 0.34); this.x1 = w / 2 - 1.35;       // where the bars start and end
+    this.label.position.x = -w / 2 + 0.5;
+    this.num.position.x = w / 2 - 0.45;
+    const mh = h * 0.44;
+    this.meter.material.uniforms.uSize.value.set(this.x1 - this.x0, mh);
+    this.meter.position.x = (this.x0 + this.x1) / 2;
+  }
+  get alpha() { return this._a; }
+  set alpha(v) { this._a = v; for (const p of this.parts) p.alpha = v; }
+  set(v, silent = false) {
+    v = Math.round(sat(v) * this.steps) / this.steps;
+    if (v === this.value) return;
+    this.value = v;
+    this.meter.material.uniforms.uValue.value = v;
+    this.num.set(String(Math.round(v * 100)));
+    if (!silent && this.onChange) this.onChange(v);
+  }
+  // px: pointer x in this slider's own frame. Half a bar of slack either side makes 0 and 100 easy to hit.
+  dragTo(px) { this.set((px - this.x0) / (this.x1 - this.x0) + 0.5 / this.steps - 0.03); }
+  nudge(d) { this.set(this.value + d / this.steps); }
+  tick(dt) {
+    const want = this.enabled && (this.hovered || this.down) ? 1 : 0;
+    this.hot = damp(this.hot, want, 16, dt);
+    this.inner.position.z = this.hot * 0.16;
+    this.panel.hover = this.hot * 0.7;
+    this.meter.material.uniforms.uHot.value = this.hot;
   }
 }
 

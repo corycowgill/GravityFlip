@@ -461,7 +461,7 @@ export class Renderer3D {
     for (const u of view.timeUniforms) u.value = this.time;
 
     // --- player
-    const lerpA = game.state === "play" ? alpha : 1;
+    const lerpA = game.state === "play" && !game.paused ? alpha : 1;
     const ppx = p.px + (p.x - p.px) * lerpA, ppy = p.py + (p.y - p.py) * lerpA;
     const px = wx(ppx + p.w / 2), py = wy(ppy + p.h / 2);
     const vx = p.vx * U, vy = -p.vy * U, speed = Math.hypot(vx, vy);

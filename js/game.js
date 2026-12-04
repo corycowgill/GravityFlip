@@ -25,6 +25,7 @@ export class Game {
     this.deathT = 0;
     this.winT = 0;
     this.slow = false;
+    this.paused = false;  // frozen behind the pause screen
     this.dynObjs = [];
     this.lasers = [];
     this.fx = [];         // event queue for renderer / audio / haptics
@@ -45,7 +46,7 @@ export class Game {
 
   _hookInput(inp) {
     inp.on("flip", (dir) => {
-      if (this.state !== "play") return;
+      if (this.state !== "play" || this.paused) return;
       this.player.tryFlip(dir);
     });
     inp.on("slow", (v) => { this.slow = !!v; });
@@ -55,6 +56,7 @@ export class Game {
   load(def) {
     const sameLevel = this.def === def;
     this.def = def;
+    this.paused = false;
     this.attempt = sameLevel ? this.attempt + 1 : 0;
     this.level = new Level(def);
     this.player.spawnAt(this.level.spawn.x, this.level.spawn.y);
@@ -173,7 +175,7 @@ export class Game {
   }
 
   update(dtRaw) {
-    if (this.state === "menu" || !this.level) return;
+    if (this.state === "menu" || !this.level || this.paused) return;
     // Slow-mo scales the whole world (lasers, crates) so it reads consistently.
     const dt = this.slow ? dtRaw * 0.4 : dtRaw;
     this.t += dt;
