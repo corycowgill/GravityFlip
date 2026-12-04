@@ -8,10 +8,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Gravity Flip Lab</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
 </head>
 <body>
   <div id="app">
-    <canvas id="game" width="960" height="540"></canvas>
+    <canvas id="game"></canvas>
+    <div id="loading" class="loading">Calibrating gravity&hellip;</div>
+    <div id="debug" class="debug hidden"></div>
 
     <div id="hud" class="hud hidden">
       <div class="hud-left">

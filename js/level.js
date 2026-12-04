@@ -34,6 +34,11 @@ export class Level {
       }
     }
 
+    // Objects that share a cell with a tile (e.g. a crate resting on a plate).
+    for (const o of def.objects || []) {
+      objects.push({ kind: o.kind, gx: o.x, gy: o.y, props: { weight: o.weight || 1 } });
+    }
+
     this.grid = grid;
     this.baseGrid = new Uint8Array(grid);
     this.spawn = spawn;

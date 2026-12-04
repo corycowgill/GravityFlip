@@ -41,8 +41,7 @@ export class UI {
     setInterval(() => {
       if (this.game.state !== "play") return;
       if (!this.el.timer) return;
-      const t = (performance.now() - this.game.startTime) / 1000;
-      this.el.timer.textContent = t.toFixed(2);
+      this.el.timer.textContent = this.game.elapsed.toFixed(2);
       const best = this.save.getBest(this.game.def && this.game.def.id);
       if (best != null) this.el.best.textContent = `BEST ${best.toFixed(2)}`;
       else if (this.el.best) this.el.best.textContent = "";

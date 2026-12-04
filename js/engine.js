@@ -1,93 +1,34 @@
-// Engine: canvas sizing, fixed-timestep loop, input
+// Engine: fixed-timestep loop + input.
 //
-// The simulation runs at a fixed 120 Hz (FIXED_DT = 1/120 s). The render loop
-// is driven by requestAnimationFrame and may run at any refresh rate. Each
-// rAF frame, we accumulate elapsed wall time and run as many fixed updates
-// as needed to catch up, then render once. This makes physics behave
-// identically on a 30 Hz phone and a 144 Hz desktop and produces a stable
-// monotonic tick counter for replays / leaderboards / future deterministic
-// features.
-const TARGET_W = 960;
-const TARGET_H = 540;
+// The simulation runs at a fixed 120 Hz. The render loop is driven by
+// requestAnimationFrame at whatever the display does; each frame we run as
+// many fixed updates as needed to catch up, then render once with an
+// interpolation factor. Physics therefore behaves identically on a 30 Hz
+// phone and a 144 Hz desktop.
 const FIXED_HZ = 120;
 const FIXED_DT = 1 / FIXED_HZ;
-const MAX_CATCHUP_STEPS = 8; // panic cap: never run more than this many sims per render
+const MAX_CATCHUP_STEPS = 8; // never run more than this many sims per render
 
 export class Engine {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d", { alpha: false });
-    this.width = TARGET_W;
-    this.height = TARGET_H;
-    this.scale = 1;
-    this.offsetX = 0;
-    this.offsetY = 0;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-
     this.running = false;
     this.paused = false;
     this.last = 0;
     this.acc = 0;
     this.fixedDt = FIXED_DT;
-    this.ticks = 0;          // monotonic simulation tick counter
-
-    // FPS / perf tracking
+    this.ticks = 0;
     this.fps = 0;
     this._fpsAcc = 0;
     this._fpsFrames = 0;
-    this._fpsTickAcc = 0;
-    this.tps = 0;            // ticks-per-second (should hover near FIXED_HZ)
-    this.lastFrameMs = 0;
-
-    // Debug overlay toggle (backtick key)
     this.debug = false;
-
     this.input = new Input(this);
-
-    // Resize is debounced via rAF so layout-thrashy events don't recompute
-    // the same math repeatedly.
-    let resizePending = false;
-    const onResize = () => {
-      if (resizePending) return;
-      resizePending = true;
-      requestAnimationFrame(() => { resizePending = false; this.resize(); });
-    };
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
-    this.resize();
-
-    // Toggle debug overlay
     this.input.on("debugToggle", () => { this.debug = !this.debug; });
   }
 
-  resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    const cssW = Math.max(1, rect.width);
-    const cssH = Math.max(1, rect.height);
-    const sx = cssW / TARGET_W;
-    const sy = cssH / TARGET_H;
-    this.scale = Math.min(sx, sy);
-    const drawW = TARGET_W * this.scale;
-    const drawH = TARGET_H * this.scale;
-    this.offsetX = (cssW - drawW) / 2;
-    this.offsetY = (cssH - drawH) / 2;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(cssW * this.dpr);
-    this.canvas.height = Math.floor(cssH * this.dpr);
-    this.cssW = cssW;
-    this.cssH = cssH;
-  }
-
-  // Backwards-compatible: if a single-arg fn is passed, treat it as combined.
-  // Preferred: Engine.start({ update, render }).
-  start(arg) {
-    if (typeof arg === "function") {
-      this.updateFn = arg;
-      this.renderFn = null;
-    } else {
-      this.updateFn = arg.update;
-      this.renderFn = arg.render;
-    }
+  start({ update, render }) {
+    this.updateFn = update;
+    this.renderFn = render;
     this.running = true;
     this.last = performance.now();
     this.acc = 0;
@@ -96,9 +37,9 @@ export class Engine {
 
   _frame(now) {
     if (!this.running) return;
-    const frameStart = now;
     let elapsed = (now - this.last) / 1000;
-    if (elapsed > 0.25) elapsed = 0.25; // panic clamp on long pauses
+    if (elapsed > 0.25) elapsed = 0.25; // clamp long pauses
+    if (elapsed < 0) elapsed = 0;
     this.last = now;
 
     if (!this.paused) {
@@ -108,42 +49,21 @@ export class Engine {
         this.updateFn(this.fixedDt);
         this.acc -= this.fixedDt;
         this.ticks++;
-        this._fpsTickAcc++;
         steps++;
       }
-      // If we ran out of step budget, drop accumulated time so we don't
-      // keep falling further behind ("spiral of death").
+      // Out of step budget: drop the backlog rather than spiral.
       if (steps >= MAX_CATCHUP_STEPS) this.acc = 0;
-
-      this._setupTransform();
-      if (this.renderFn) this.renderFn(this.acc / this.fixedDt);
-      else this.updateFn(0); // legacy combined path
+      this.renderFn(this.acc / this.fixedDt, elapsed);
     }
 
-    // FPS / TPS smoothing
     this._fpsAcc += elapsed;
     this._fpsFrames++;
     if (this._fpsAcc >= 0.5) {
       this.fps = this._fpsFrames / this._fpsAcc;
-      this.tps = this._fpsTickAcc / this._fpsAcc;
       this._fpsAcc = 0;
       this._fpsFrames = 0;
-      this._fpsTickAcc = 0;
     }
-    this.lastFrameMs = performance.now() - frameStart;
-
     requestAnimationFrame((t) => this._frame(t));
-  }
-
-  _setupTransform() {
-    const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(
-      this.dpr * this.scale, 0,
-      0, this.dpr * this.scale,
-      this.offsetX * this.dpr, this.offsetY * this.dpr
-    );
   }
 
   pause() { this.paused = true; }

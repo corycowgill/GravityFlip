@@ -82,11 +82,23 @@ export class AudioFx {
   }
   laser() {
     if (this._onCooldown("laser", 80)) return;
-    this._tone({ freq: 1200, type: "sawtooth", dur: 0.25, gain: 0.12, decay: 0.5 });
+    this._tone({ freq: 1400, type: "sawtooth", dur: 0.12, gain: 0.07, decay: 0.5, slideTo: 700 });
   }
   bounce() {
     if (this._onCooldown("bounce", 60)) return;
     this._tone({ freq: 320, type: "sine", dur: 0.1, gain: 0.3, decay: 0.6, slideTo: 720 });
+  }
+  shatter() {
+    this._noiseBurst(0.22, 0.35);
+    [2100, 2900, 3700].forEach((f, i) => this._tone({ freq: f, type: "triangle", dur: 0.05, gain: 0.12, decay: 0.9, when: (this.ctx ? this.ctx.currentTime : 0) + i * 0.025 }));
+  }
+  door(open) {
+    if (this._onCooldown("door", 80)) return;
+    this._tone({ freq: open ? 140 : 220, type: "sawtooth", dur: 0.16, gain: 0.16, decay: 0.6, slideTo: open ? 280 : 110 });
+  }
+  thud(k = 1) {
+    if (this._onCooldown("thud", 70)) return;
+    this._tone({ freq: 70, type: "sine", dur: 0.09, gain: Math.min(0.5, 0.2 + 0.25 * k), decay: 0.8, slideTo: 38 });
   }
   pickup() {
     this._tone({ freq: 880, type: "triangle", dur: 0.08, gain: 0.25, decay: 0.6 });
