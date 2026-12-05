@@ -24,7 +24,7 @@ import { LevelView, PALETTES, wx, wy, FRONT } from "./levelview.js";
 import { TILE, COLS, ROWS, T, isSolid } from "../tiles.js";
 
 const FOV = 34;
-const BLOOM = 0.42;
+const BLOOM = 0.36;
 const CYAN = 0x5cf2ff, MAGENTA = 0xff5cf2, RED = 0xff5c6b, GOLD = 0xffd35c, GREEN = 0xa3ff5c, WHITE = 0xffffff;
 const CONFETTI = [0xff5c6b, 0xffd35c, 0x5cf2ff, 0xa3ff5c, 0xff5cf2, 0xffffff];
 const _v = new THREE.Vector3();
