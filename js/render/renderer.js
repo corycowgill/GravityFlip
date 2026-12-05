@@ -8,6 +8,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { Guidance } from "./guidance.js";
 import { Assets } from "./assets.js";
 import { FinalShader, SanitizeShader, HDR_MAX, MAX_RIPPLES } from "./post.js";
 
@@ -119,6 +120,7 @@ export class Renderer3D {
     this.scene.add(this.fxGroup);
     this.dynGroup = new THREE.Group();
     this.scene.add(this.dynGroup);
+    this.guidance = new Guidance(this.scene);
 
     this.resize();
     this.ready = true;
@@ -292,6 +294,7 @@ export class Renderer3D {
         if (this.viewDef !== game.def || this.view.level !== game.level && !e.restart) this._setLevel(game);
         else this.view.level = game.level;
         this._syncObjects(game);
+        this.particles.clear(); this.rings.clear(); this.debris.clear();
         const p = game.player, px = wx(p.x + p.w / 2), py = wy(p.y + p.h / 2);
         this.trail.reset(px, py);
         this.spawnT = 0; this.winT = 0; this.dead = false;
@@ -457,6 +460,7 @@ export class Renderer3D {
     for (const e of game.fx) { this._handle(e, game); if (this.onFx) this.onFx(e); }
     game.fx.length = 0;
 
+    this.guidance.update(game, dtR);
     const view = this.view, P = this.particles, p = game.player;
     for (const u of view.timeUniforms) u.value = this.time;
 

@@ -3,6 +3,7 @@
 // rendered into the same HDR buffer as the game, so it gets the same bloom and
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
+import { HINTS } from "./hints.js";
 import {
   loadFont, Text, Panel, Icon, Button, Slider, ICON, word3D, star3D, neonMaterials, clock, damp, sat, easeOut, easeBack,
   CYAN, MAGENTA, GOLD, RED, INK, DIM,
@@ -280,6 +281,9 @@ export class UI {
     this.howHead = s.add(new Text(f, { face: "display", size: 0.5, text: "HOW TO PLAY", color: INK, boost: 1.3, track: 0.12 }), 0);
     const lines = [
       "^GOAL^   Reach the glowing exit.",
+      "^PREVIEW^   Hold Shift + a direction, then release to flip. Drag on touch.",
+      "^UNDO^   Z / Backspace, gamepad X or the UNDO button. Restart for par.",
+      "^HINTS^   H or HINT reveals one clue at a time. Ghost replay is in pause.",
       "^NO JUMPING^   You flip gravity, then fall until something stops you.",
       "^MID-AIR^   You can flip while falling. Your speed carries into the new fall.",
       "^THREE STARS^   Clear the lab, grab the gold shard, and finish within par flips. They don't have to be the same run.",
@@ -299,9 +303,10 @@ export class UI {
     let y = portrait ? 6.3 : 2.95;
     place(this.howHead, 0, portrait ? 7.6 : 4.1);
     for (const l of this.howLines) {
+      l.text.size = portrait ? 0.31 : 0.29;
       l.text.maxWidth = width; l.text._str = null; l.text.set(l.str);
       place(l.bullet, left - 0.45, y - 0.13); place(l.text, left, y);
-      y -= l.text.h + 0.46;
+      y -= l.text.h + (portrait ? 0.26 : 0.22);
     }
     place(this.howBack, 0, Math.min(y - 0.35, portrait ? -6.6 : -3.9));
   }
@@ -351,18 +356,44 @@ export class UI {
     this.btnPSettings = small("SETTINGS", () => this.showSettings(), 0.24);
     this.btnPLevels = small("LEVELS", () => this.showLevels(), 0.28);
     this.btnPMenu = small("MAIN MENU", () => this.showMenu(), 0.32);
+    this.btnPUndo = small("UNDO", () => { if (this.game.undo()) this.resume(); }, 0.2);
+    this.btnPHint = small("HINT", () => this.showHint(), 0.24);
+    this.btnPGhost = small("GHOST OFF", () => {
+      this.save.setSetting("ghost", !this.save.setting("ghost", false));
+      this.btnPGhost.label.set(this.save.setting("ghost", false) ? "GHOST ON" : "GHOST OFF");
+    }, 0.28);
+    this.pauseHint = s.add(new Text(f, { size: 0.28, color: INK, maxWidth: 10 }), 0.1);
   }
   _layoutPause(vw, portrait) {
-    const sm = [this.btnPRestart, this.btnPSettings, this.btnPLevels, this.btnPMenu];
+    const sm = [this.btnPUndo, this.btnPHint, this.btnPGhost, this.btnPRestart, this.btnPSettings, this.btnPLevels, this.btnPMenu];
     if (!portrait) {
-      this.pauseTitle.userData.s = 1; place(this.pauseTitle, 0, 2.85); place(this.pauseName, 0, 1.6);
-      place(this.btnResume, 0, 0.3); this.btnResume.resize(5.2, 1.1);
-      sm.forEach((b, i) => { b.resize(3.4, 0.9); place(b, i % 2 ? 1.85 : -1.85, -1.15 - Math.floor(i / 2) * 1.1); });
+      this.pauseTitle.userData.s = 1; place(this.pauseTitle, 0, 3.8); place(this.pauseName, 0, 2.65);
+      place(this.btnResume, 0, 1.65); this.btnResume.resize(5.2, 1.1);
+      sm.forEach((b, i) => { b.resize(3.4, 0.9); place(b, i % 2 ? 1.85 : -1.85, 0.25 - Math.floor(i / 2) * 1.0); });
     } else {
-      this.pauseTitle.userData.s = 0.8; place(this.pauseTitle, 0, 4.9); place(this.pauseName, 0, 3.6);
-      place(this.btnResume, 0, 2.0); this.btnResume.resize(6.6, 1.35);
-      sm.forEach((b, i) => { b.resize(6.6, 1.05); place(b, 0, 0.35 - i * 1.3); });
+      this.pauseTitle.userData.s = 0.8; place(this.pauseTitle, 0, 7.6); place(this.pauseName, 0, 6.4);
+      place(this.btnResume, 0, 5.15); this.btnResume.resize(6.6, 1.35);
+      sm.forEach((b, i) => { b.resize(6.6, 0.95); place(b, 0, 3.7 - i * 1.12); });
     }
+    this._layoutHint(portrait);
+  }
+
+  _layoutHint(portrait) {
+    this.pauseHint.maxWidth = portrait ? 7.2 : 11.8;
+    this.pauseHint._str = null;
+    this.pauseHint.set(this.pauseHintText || "");
+    place(this.pauseHint, 0, portrait ? -5.7 : -3.8);
+  }
+
+  showHint() {
+    if (!this.inLevel || !this.game.def) return;
+    if (!this.game.paused) this.pause();
+    const hints = HINTS[this.game.def.id];
+    if (!hints) return;
+    const step = Math.min(this.game.hintStep, hints.length - 1);
+    this.pauseHintText = `HINT ${step + 1} / ${hints.length}   ${hints[step]}`;
+    this.game.hintStep = Math.min(step + 1, hints.length - 1);
+    this._layoutPause(this.vw, this.portrait);
   }
 
   _buildSettings() {
@@ -416,6 +447,8 @@ export class UI {
     this.hudName = s.add(new Text(f, { face: "display", size: 0.24, color: INK, accent: CYAN, boost: 1.15, align: "left", track: 0.08 }), 0, "fade");
     this.btnMenu = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.pause, iconSize: 0.4, fillA: 0.55, onClick: () => this.pause() }), 0, "fade");
     this.btnRestart = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.restart, iconSize: 0.46, fillA: 0.55, onClick: () => this.game.restart() }), 0, "fade");
+    this.btnUndo = s.add(new Button(f, { w: 1.8, h: 0.8, label: "UNDO", size: 0.2, fillA: 0.7, onClick: () => this.game.undo() }), 0, "fade");
+    this.btnHint = s.add(new Button(f, { w: 1.8, h: 0.8, label: "HINT", size: 0.2, fillA: 0.7, onClick: () => this.showHint() }), 0, "fade");
     this.toastPanel = s.add(new Panel({ w: 6, h: 0.9, cut: 0.2, fillA: 0.8, edge: MAGENTA, boost: 1.2, glow: 0.3, border: 0.02 }), 0, "fade");
     this.toastText = s.add(new Text(f, { size: 0.32, color: INK, boost: 1.1 }), 0, "fade");
     this.toastK = 0; this.toastT = 99;
@@ -442,6 +475,8 @@ export class UI {
     this.toastText.maxWidth = Math.min(vw - 1.4, 11) / k;
     sc(this.toastText); sc(this.toastPanel);
     this._fitToast();
+    place(sc(this.btnUndo), L + 1.05 * k, -VH / 2 + 0.62 * k);
+    place(sc(this.btnHint), R - 1.05 * k, -VH / 2 + 0.62 * k);
     place(this.debug, L + 0.3, -VH / 2 + 0.3);
   }
   _fitToast() {
@@ -467,7 +502,7 @@ export class UI {
     const portrait = this.portrait = aspect < 1;
     const fit = {
       menu: portrait ? [8, 13.4] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2],
-      pause: portrait ? [8.2, 13] : [13.5, 9.2], settings: portrait ? [8.6, 14.5] : [13.5, 9.6],
+      pause: portrait ? [8.2, 17] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6],
     };
     for (const [name, [dw, dh]] of Object.entries(fit)) {
       const s = this.screens[name];
@@ -537,6 +572,7 @@ export class UI {
     inp.on("accept", () => { const b = this.focus && this._buttons().includes(this.focus) ? this.focus : this._default(); if (b) { this.focus = b; this.focusVisible = true; this._activate(b); } });
     inp.on("back", () => { if (this.screen && this.screen.back) { this.audio.click(); this.screen.back(); } });
     inp.on("escape", () => this.pause());
+    inp.on("hint", () => this.showHint());
   }
   // Pointer x in an item's own frame, in units.
   _localX(obj) {
@@ -641,6 +677,10 @@ export class UI {
     this.engine.input.setEnabled(false);
     this._hud(false); this._set("pause");
     this.pauseName.set(this._nameStr || "");
+    this.btnPUndo.enabled = this.game.history.length > 0;
+    this.btnPGhost.label.set(this.save.setting("ghost", false) ? "GHOST ON" : "GHOST OFF");
+    this.pauseHintText = this.game.usedUndo ? "Practice run. Restart to earn the par star or a personal best." : "Undo restores your last flip. Hints reveal one step at a time.";
+    this._layoutPause(this.vw, this.portrait);
     this.audio.pause(true);
   }
   resume() {
@@ -689,6 +729,7 @@ export class UI {
     this.hudName._str = null; this.hudName.set(this._nameStr);
     this.engine.input.setEnabled(true);
     this.game.load(def);
+    this.pauseHintText = "";
     this._maybeShowIntro(def);
   }
   _replay() { this._set(null); this._hud(true); this.engine.input.setEnabled(true); this.game.restart(); }
@@ -714,7 +755,7 @@ export class UI {
       const rows = [
         [true, "CLEARED", "lab complete"],
         [info.allShards, "SHARD", info.allShards ? "collected" : "missed"],
-        [info.underPar, `PAR ${info.par}`, info.underPar ? `done in ${info.flips}` : `took ${info.flips} flips`],
+        [info.underPar, `PAR ${info.par}`, info.usedUndo ? "practice run" : info.underPar ? `done in ${info.flips}` : `took ${info.flips} flips`],
       ];
       this.winStars.forEach((w, i) => {
         const [on, head, sub] = rows[i];
@@ -811,8 +852,10 @@ export class UI {
     const H = this.screens.hud;
     if (H.root.visible && g.def) {
       if (g.state === "play") this.hudTimer.set(g.elapsed.toFixed(2));
-      const over = g.flips > g.def.par;
-      this.hudFlips.set(`FLIPS ${g.flips} / ${g.def.par}`);
+      this.btnUndo.enabled = g.history.length > 0 && ["play", "dead"].includes(g.state);
+      this.btnHint.label.set(g.attempt >= 3 ? "HINT?" : "HINT");
+      const over = g.usedUndo || g.flips > g.def.par;
+      this.hudFlips.set(g.usedUndo ? `PRACTICE  ${g.flips} FLIPS` : `FLIPS ${g.flips} / ${g.def.par}`);
       this.hudFlips.setColor(over ? RED : 0xa9b8d8, over ? 1.3 : 1);
       const k = this.hudScale, has = g.shardsTotal > 0, got = has && g.shards >= g.shardsTotal;
       const fw = this.hudFlips.w * k, gapW = has ? 0.42 * k : 0;
@@ -824,7 +867,8 @@ export class UI {
       this.hudShard.scale.setScalar(k * (1 + Math.sin(this.shardPop * Math.PI) * 0.9));
       this.hudShard.rotation.z = this.shardPop * 3;
       const best = this.save.getBest(g.def.id);
-      this.hudBest.set(best != null ? `BEST ${best.toFixed(2)}` : "");
+      const run = this.save.getRun(g.def.id);
+      this.hudBest.set(run ? `BEST ${run.flips} FLIPS` : best != null ? `BEST ${best.toFixed(2)}s` : "");
       // level hint
       this.toastT += dt;
       this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state !== "win" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);

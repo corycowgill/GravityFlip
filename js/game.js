@@ -31,6 +31,11 @@ export class Game {
     this.fx = [];         // event queue for renderer / audio / haptics
     this.attempt = 0;
     this.onWin = null;
+    this.history = [];
+    this.usedUndo = false;
+    this.previewDir = null;
+    this.recording = [];
+    this.hintStep = 0;
     this.doorAnim = 0;    // 0 = closed, 1 = open (shared by all doors)
     this.doorAnimTarget = 0;
     this._activePlates = new Set();
@@ -47,8 +52,12 @@ export class Game {
   _hookInput(inp) {
     inp.on("flip", (dir) => {
       if (this.state !== "play" || this.paused) return;
-      this.player.tryFlip(dir);
+      this.flip(dir);
     });
+    inp.on("preview", (dir) => {
+      this.previewDir = this.state === "play" && !this.paused ? dir : null;
+    });
+    inp.on("undo", () => { if (!this.paused) this.undo(); });
     inp.on("slow", (v) => { this.slow = !!v; });
     inp.on("restart", () => { if (this.state === "play" || this.state === "dead") this.restart(); });
   }
@@ -67,6 +76,12 @@ export class Game {
     this.deathT = 0; this.winT = 0;
     this.doorAnim = 0; this.doorAnimTarget = 0;
     this._activePlates = new Set();
+    this.history = [];
+    this.usedUndo = false;
+    this.previewDir = null;
+    this.recording = [];
+    if (!sameLevel) this.hintStep = 0;
+    this.ghost = this.save?.getRun?.(def.id) || null;
     this.flips = 0;
     this.shards = 0;
     this.shardsTotal = this.level.shardsTotal;
@@ -106,6 +121,53 @@ export class Game {
     if (this.def) this.load(this.def);
   }
 
+  flip(dir) {
+    if (this.state !== "play" || this.paused) return null;
+    const before = this.input ? this.snapshot() : null;
+    const result = this.player.tryFlip(dir);
+    if (result && before) {
+      this.history.push({ state: before, samples: this.recording.length });
+      if (this.history.length > 64) this.history.shift();
+    }
+    this.previewDir = null;
+    return result;
+  }
+
+  undo() {
+    if (!this.history.length || !["play", "dead"].includes(this.state)) return false;
+    const previous = this.history.pop();
+    const elapsed = this.elapsed;
+    this.restore(previous.state);
+    this.elapsed = elapsed;
+    this.recording.length = previous.samples;
+    this.usedUndo = true;
+    this.previewDir = null;
+    this.player.px = this.player.x;
+    this.player.py = this.player.y;
+    this._emit("load", { restart: true });
+    return true;
+  }
+
+  // A separate simulation predicts a short fall without changing this run.
+  preview(dir, seconds = 1.2) {
+    const sim = this.previewSim || (this.previewSim = new Game());
+    if (sim.def !== this.def) sim.load(this.def);
+    sim.restore(this.snapshot());
+    sim.save = null;
+    sim.player.tryFlip(dir);
+    const points = [];
+    for (let frame = 0; frame < seconds * 120; frame++) {
+      sim.update(1 / 120);
+      if (frame % 4 === 0) points.push([sim.player.x + sim.player.w / 2, sim.player.y + sim.player.h / 2]);
+      const collision = (sim.player.grounded && !sim.player.wasGrounded) ||
+        sim.fx.some(e => ["land", "bounce", "glass"].includes(e.type));
+      if (sim.state !== "play" || collision) break;
+      sim.fx.length = 0;
+    }
+    points.push([sim.player.x + sim.player.w / 2, sim.player.y + sim.player.h / 2]);
+    return { points, danger: sim.state === "dead" };
+  }
+
   _onGravityFlip() {
     const g = this.player.gravity;
     const ds = this.level.desync;
@@ -136,14 +198,17 @@ export class Game {
     this.winT = 0;
     const p = this.player;
     const allShards = this.shards >= this.shardsTotal;
-    const underPar = this.def.par != null && this.flips <= this.def.par;
+    const underPar = !this.usedUndo && this.def.par != null && this.flips <= this.def.par;
     if (this.save) {
       this.save.setCleared(this.def.id);
-      this.save.setBest(this.def.id, this.elapsed);
+      if (!this.usedUndo) {
+        this.save.setBest(this.def.id, this.elapsed);
+        this.save.setRun?.(this.def.id, this.flips, this.recording, this.elapsed);
+      }
       if (this.save.setMedals) this.save.setMedals(this.def.id, { shard: allShards, par: underPar });
     }
     this._emit("win", { x: p.x + p.w / 2, y: p.y + p.h / 2 });
-    if (this.onWin) this.onWin({ id: this.def.id, time: this.elapsed, flips: this.flips, par: this.def.par, allShards, underPar });
+    if (this.onWin) this.onWin({ id: this.def.id, time: this.elapsed, flips: this.flips, par: this.def.par, allShards, underPar, usedUndo: this.usedUndo });
   }
 
   _updateLasers(dt) {
@@ -192,6 +257,10 @@ export class Game {
 
     if (this.state === "play") {
       this.elapsed += dtRaw;
+      if (this.input && this.recording.length < 3000 &&
+          (!this.recording.length || this.elapsed - this.recording.at(-1)[0] >= 0.1)) {
+        this.recording.push([this.elapsed, p.x, p.y, p.visualRot]);
+      }
       p.update(dt, this.level, { covers: this.dynObjs });
       this._drainPlayerEvents();
       this._updateDynObjs(dt);
@@ -220,7 +289,7 @@ export class Game {
       if (!p.alive && this.state === "play") this._killPlayer("spike");
     } else if (this.state === "dead") {
       this.deathT += dtRaw;
-      if (this.deathT > DEATH_RESTART) this.restart();
+      if (this.deathT > (this.history.length ? 2.5 : DEATH_RESTART)) this.restart();
     } else if (this.state === "win") {
       this.winT += dtRaw;
     }

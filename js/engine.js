@@ -90,6 +90,7 @@ export class Input {
     this.slowHeld = false;
     this.enabled = true;
     this.lastFlipDir = null;
+    this.previewDir = null;
     this.pointerFilter = null;   // (event) => true when the UI consumed the press
 
     // Gamepad axis state (so we only emit one flip per axis push)
@@ -128,6 +129,7 @@ export class Input {
     const finish = (e) => {
       if (!active) return;
       active = false;
+      this.emit("preview", null);
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
       const dur = performance.now() - st;
       const dx = e.clientX - sx;
@@ -156,13 +158,23 @@ export class Input {
     c.addEventListener("pointerup", finish);
     c.addEventListener("pointercancel", () => {
       active = false;
+      this.emit("preview", null);
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
       if (this.slowHeld) { this.slowHeld = false; this.emit("slow", false); }
     });
     c.addEventListener("pointermove", (e) => {
       if (!active) return;
       const dx = Math.abs(e.clientX - sx), dy = Math.abs(e.clientY - sy);
-      if (dx > 6 || dy > 6) moved = true;
+      if (dx > 6 || dy > 6) {
+        moved = true;
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (this.slowHeld) { this.slowHeld = false; this.emit("slow", false); }
+      }
+      if (this.enabled && Math.max(dx, dy) >= SWIPE_MIN_PX) {
+        this.emit("preview", dx > dy ? (e.clientX > sx ? "right" : "left") : (e.clientY > sy ? "down" : "up"));
+      } else {
+        this.emit("preview", null);
+      }
       lastMoveX = e.clientX;
       lastMoveY = e.clientY;
       lastMoveT = performance.now();
@@ -182,6 +194,7 @@ export class Input {
   emit(evt, payload) { for (const fn of this.listeners[evt] || []) fn(payload); }
   setEnabled(v) {
     this.enabled = v;
+    if (!v) { this.previewDir = null; this.emit("preview", null); }
     if (!v && this.slowHeld) {
       this.slowHeld = false;
       this.emit("slow", false);
@@ -213,6 +226,14 @@ export class Input {
       }
       return;
     }
+    if (e.code === "KeyZ" || e.code === "Backspace") { this.emit("undo"); e.preventDefault(); return; }
+    const directions = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+    if (e.shiftKey && directions[e.code]) {
+      this.previewDir = { code: e.code, dir: directions[e.code] };
+      this.emit("preview", this.previewDir.dir);
+      e.preventDefault();
+      return;
+    }
     switch (e.code) {
       case "ArrowUp": case "KeyW": this.emit("flip", "up"); e.preventDefault(); break;
       case "ArrowDown": case "KeyS": this.emit("flip", "down"); e.preventDefault(); break;
@@ -224,11 +245,18 @@ export class Input {
         break;
       case "Enter": this.emit("action"); break;
       case "KeyR": this.emit("restart"); break;
+      case "KeyH": this.emit("hint"); break;
       case "Escape": this.emit("escape"); break;
     }
   }
   onKeyUp(e) {
     this.keys.delete(e.code);
+    if (this.previewDir?.code === e.code) {
+      const dir = this.previewDir.dir;
+      this.previewDir = null;
+      this.emit("preview", null);
+      if (this.enabled) this.emit("flip", dir);
+    }
     if (e.code === "Space" && this.slowHeld) {
       this.slowHeld = false;
       this.emit("slow", false);
@@ -254,6 +282,7 @@ export class Input {
       else if (!slowDown && this.slowHeld) { this.slowHeld = false; this.emit("slow", false); }
       // A button (0) = action; B (1) = back; Start (9) = pause; Select (8) = restart
       if (down(0) && !wasDown(0)) this.emit(menu ? "accept" : "action");
+      if (down(2) && !wasDown(2) && !menu) this.emit("undo");
       if (down(1) && !wasDown(1) && menu) this.emit("back");
       if (down(9) && !wasDown(9)) this.emit(menu ? "back" : "escape");      // Start: pause / resume
       if (down(8) && !wasDown(8) && !menu) this.emit("restart");

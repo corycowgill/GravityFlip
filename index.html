@@ -8,15 +8,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Gravity Flip Lab</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="js/intro/intro.css" data-hg-fonts />
+  <script src="js/intro/hallucinated-intro.js" defer></script>
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
   </script>
 </head>
 <body>
-  <!-- Everything you see is drawn on this canvas by three.js: game, menus and HUD. -->
+  <!-- The game, menus and HUD are drawn on this canvas by three.js. -->
   <canvas id="game" aria-label="Gravity Flip Lab"></canvas>
   <!-- Shown only until WebGL is running, or if it cannot start. -->
   <div id="boot" class="boot">Calibrating gravity&hellip;</div>
+  <dialog id="studio-intro" aria-label="Hallucinated Games studio intro">
+    <canvas aria-label="Hallucinated Games"></canvas>
+    <button type="button" autofocus>Skip intro</button>
+  </dialog>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

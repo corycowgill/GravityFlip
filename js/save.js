@@ -7,11 +7,11 @@ export class Save {
   _load() {
     try {
       const raw = localStorage.getItem(this.key);
-      if (!raw) return { cleared: {}, best: {}, shard: {}, par: {}, settings: {} };
+      if (!raw) return { cleared: {}, best: {}, shard: {}, par: {}, settings: {}, runs: {} };
       const obj = JSON.parse(raw);
-      return { cleared: obj.cleared || {}, best: obj.best || {}, shard: obj.shard || {}, par: obj.par || {}, settings: obj.settings || {} };
+      return { cleared: obj.cleared || {}, best: obj.best || {}, shard: obj.shard || {}, par: obj.par || {}, settings: obj.settings || {}, runs: obj.runs || {} };
     } catch {
-      return { cleared: {}, best: {}, shard: {}, par: {}, settings: {} };
+      return { cleared: {}, best: {}, shard: {}, par: {}, settings: {}, runs: {} };
     }
   }
   _save() {
@@ -26,6 +26,16 @@ export class Save {
       this.data.best[id] = time;
       this._save();
     }
+  }
+  getRun(id) {
+    const run = this.data.runs[id];
+    return run && Number.isFinite(run.flips) && Array.isArray(run.samples) ? run : null;
+  }
+  setRun(id, flips, samples, time) {
+    const previous = this.getRun(id);
+    if (previous && (previous.flips < flips || (previous.flips === flips && previous.time <= time))) return;
+    this.data.runs[id] = { flips, time, samples: samples.map(sample => [...sample]) };
+    this._save();
   }
   // Medals are earned independently and never lost.
   setMedals(id, { shard, par }) {

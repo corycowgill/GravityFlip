@@ -15,6 +15,19 @@ Controls: arrow keys / WASD or swipe to flip gravity, hold Space (or hold a
 tap) for slow motion, `R` to restart, `Esc` to pause, `` ` `` for the
 performance overlay.
 
+Preview a fall with Shift + direction, then release the direction to commit.
+On touch, drag to preview and release to flip. Z / Backspace, gamepad X, or
+UNDO restores the state before a flip. An attempt using undo is marked practice
+and can earn clear/shard stars. Restart for the par star and personal bests.
+
+H or HINT opens progressive clues with the game paused. The pause menu also
+toggles the optional ghost of your fewest-flips successful run. Older saves
+keep their progress and begin recording replays on their next clean clear.
+
+Startup plays the shared Hallucinated Games studio animation while assets load.
+Click/tap, Enter, Space or Escape skips it. Reduced motion shows a static logo.
+Use `?nointro` to bypass it.
+
 ## Goals
 
 Thirty-five levels in seven worlds. Each level awards up to three stars:
@@ -172,3 +185,5 @@ Design helpers:
 node scripts/trace.mjs 3-4 left down:600 right   # what does this input sequence do?
 node scripts/shard-map.mjs 3-4                   # flips needed to reach each open cell
 ```
+
+Assist regression checks run with `node scripts/assists.mjs`.

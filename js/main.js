@@ -1,4 +1,5 @@
 // Gravity Flip Lab — entry point.
+import { playStudioIntro } from "./intro/start.js";
 import { Engine } from "./engine.js";
 import { Game } from "./game.js";
 import { UI } from "./ui.js";
@@ -53,6 +54,7 @@ function fail(err) {
 }
 
 async function start() {
+  const studioIntro = playStudioIntro();
   try {
     renderer.initGL();
     await ui.init();
@@ -65,6 +67,7 @@ async function start() {
   engine.start({
     update: (dt) => { if (game.level) game.update(dt); },
     render: (alpha, dt) => {
+      if (document.getElementById("studio-intro").open) return;
       if (engine.debug) {
         const info = renderer.renderer.info.render;
         ui.debugText = `${engine.fps.toFixed(0)} fps   ${info.calls} calls   ${(info.triangles / 1000).toFixed(0)}k tris   x${renderer.pixelRatio.toFixed(2)}`;
@@ -75,7 +78,7 @@ async function start() {
   });
 
   try {
-    await renderer.loadAssets("assets/models/lab.glb");
+    await Promise.all([renderer.loadAssets("assets/models/lab.glb"), studioIntro]);
   } catch (err) { return fail(err); }
   // The menu floats over a live view of the next level.
   game.load(LEVELS.find(l => !save.isCleared(l.id)) || LEVELS[0]);
