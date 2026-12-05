@@ -220,6 +220,7 @@ export class Game {
     if (this.state !== "play") return;
     this.state = "win";
     this.winT = 0;
+    const firstClear = !this.save?.isCleared(this.def.id);
     this.recordPlaytest("clears");
     const p = this.player;
     const allShards = this.shards >= this.shardsTotal;
@@ -233,7 +234,7 @@ export class Game {
       if (this.save.setMedals) this.save.setMedals(this.def.id, { shard: allShards, par: underPar });
     }
     this._emit("win", { x: p.x + p.w / 2, y: p.y + p.h / 2 });
-    if (this.onWin) this.onWin({ id: this.def.id, time: this.elapsed, flips: this.flips, par: this.def.par, allShards, underPar, usedUndo: this.usedUndo });
+    if (this.onWin) this.onWin({ id: this.def.id, firstClear, time: this.elapsed, flips: this.flips, par: this.def.par, allShards, underPar, usedUndo: this.usedUndo });
   }
 
   _updateLasers(dt) {

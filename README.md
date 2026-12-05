@@ -57,6 +57,16 @@ of up to three. Clear two in a group to open the next group. A final group
 containing one lab needs that clear. Unfinished and previously cleared labs
 stay available for revisits.
 
+Clearing every lab in a world earns a WORLD COMPLETE summary after the normal
+star results. It shows that world's lab and star totals and previews the next
+world's mechanic. Filling in a previously skipped lab can earn the summary;
+replaying an already cleared lab does not repeat it. The last world recognises
+campaign completion and a perfect 111-star save separately.
+
+Lab 7-6, Final Assembly, combines a glass-breaking ascent with the anchored
+crate's plate and laser-shield roles. The optional shard sits behind a second
+glass hatch. Both routes have verified timing windows of at least 600 ms.
+
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.
 These counters are saved locally per room revision. Menu previews, trajectory

@@ -181,8 +181,8 @@ export const HINTS = {
     "Send it RIGHT and wait for the door. Go UP, visit the shard to the LEFT, then cross RIGHT."
   ],
   "7-6": [
-    "One crate. Two reasons to keep it parked.",
-    "The parked crate must hold the plate and stop the beam. The block in your lane gives you a safe place to change direction.",
-    "Start RIGHT, wait for the crate to dock, then go UP and RIGHT. Climb the far shaft for the shard before the final drop."
+    "The glass needs speed. The shield needs a home.",
+    "The downward field parks the crate on its plate and in the beam. Your first climb breaks a seal; the far climb opens the shard hatch.",
+    "Start RIGHT and wait for the crate to dock. Go UP through the seal, then RIGHT and UP at the middle stop. Cross RIGHT, climb UP through the shard hatch, then drop DOWN to the exit."
   ]
 };

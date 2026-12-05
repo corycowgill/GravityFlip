@@ -3,6 +3,7 @@
 // rendered into the same HDR buffer as the game, so it gets the same bloom and
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
+import { worldCompletion } from "./worlds.js";
 import { HINTS } from "./hints.js";
 import { unlockedLevels } from "./progression.js";
 import {
@@ -82,6 +83,7 @@ export class UI {
     this._buildLevels();
     this._buildHow();
     this._buildWin();
+    this._buildWorldComplete();
     this._buildPause();
     this._buildSettings();
     this._buildReset();
@@ -347,6 +349,45 @@ export class UI {
     }
   }
 
+  _buildWorldComplete() {
+    const f = this.font;
+    const s = this.screens.worldComplete = new Screen("worldComplete", { dim: 0.85, back: () => this.showLevels(), layout: (vw, p) => this._layoutWorldComplete(p) });
+    this.worldTitle = s.add(word3D(f, "WORLD CLEAR", { size: 0.95, depth: 0.25, materials: neonMaterials(GOLD, { rim: 1.5 }) }), 0, "pop");
+    this.worldName = s.add(new Text(f, { face: "display", size: 0.3, color: INK, track: 0.08 }), 0.15, "fade");
+    this.worldTrophy = s.add(star3D({ r: 0.65, materials: this.winGold }), 0.25, "pop");
+    this.worldStats = s.add(new Text(f, { size: 0.35, color: GOLD }), 0.5, "fade");
+    this.worldPreview = s.add(new Text(f, { size: 0.29, color: INK }), 0.7, "fade");
+    this.btnWorldNext = s.add(new Button(f, { w: 6, h: 1.05, label: "NEXT WORLD", size: 0.28, primary: true, onClick: () => this._continueWorld() }), 0.9, "flip");
+    this.btnWorldLevels = s.add(new Button(f, { w: 6, h: 0.9, label: "REVISIT LABS", size: 0.24, edge: MAGENTA, onClick: () => this.showLevels() }), 1, "flip");
+  }
+  _layoutWorldComplete(portrait) {
+    this.worldTitle.userData.s = portrait ? 0.78 : 1;
+    place(this.worldTitle, 0, portrait ? 5.2 : 3.7);
+    place(this.worldName, 0, portrait ? 3.95 : 2.7);
+    place(this.worldTrophy, 0, portrait ? 2.2 : 1.45);
+    place(this.worldStats, 0, portrait ? 0.6 : 0.15);
+    this.worldPreview.maxWidth = portrait ? 7 : 11;
+    this.worldPreview._str = null;
+    this.worldPreview.set(this.completion?.preview || "");
+    place(this.worldPreview, 0, portrait ? -1.25 : -1.1);
+    place(this.btnWorldNext, 0, portrait ? -3.35 : -2.6);
+    place(this.btnWorldLevels, 0, portrait ? -4.75 : -3.8);
+  }
+  _showWorldComplete() {
+    const c = this.completion;
+    this.worldName.set(`WORLD ${c.world}   ${c.name.toUpperCase()}`);
+    this.worldStats.set(`LABS ${c.labs}/${c.labs}    STARS ${c.stars}/${c.maxStars}`);
+    this.btnWorldNext.label.set(c.nextId ? "NEXT WORLD" : c.campaignComplete ? "MAIN MENU" : "FINISH LABS");
+    this._layoutWorldComplete(this.portrait);
+    this._set("worldComplete");
+    this.engine.input.setEnabled(false);
+    this.audio.star(2);
+  }
+  _continueWorld() {
+    const next = this.levels.find(l => l.id === this.completion?.nextId);
+    if (next) this.startLevel(next); else if (this.completion?.campaignComplete) this.showMenu(); else this.showLevels();
+  }
+
   _buildPause() {
     const f = this.font;
     const s = this.screens.pause = new Screen("pause", { dim: 0.84, back: () => this.resume(), layout: (vw, p) => this._layoutPause(vw, p) });
@@ -549,7 +590,7 @@ export class UI {
     const portrait = this.portrait = aspect < 1;
     const fit = {
       menu: portrait ? [8, 13.4] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2],
-      pause: portrait ? [8.2, 18.6] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6], reset: portrait ? [8.6, 10] : [13.5, 9.6],
+      pause: portrait ? [8.2, 18.6] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6], reset: portrait ? [8.6, 10] : [13.5, 9.6], worldComplete: portrait ? [8.6, 13] : [13.5, 9.6],
     };
     for (const [name, [dw, dh]] of Object.entries(fit)) {
       const s = this.screens[name];
@@ -641,6 +682,7 @@ export class UI {
     if (this.screen === this.screens.pause) return this.btnResume;
     if (this.screen === this.screens.settings) return this.slMusic;
     if (this.screen === this.screens.reset) return this.btnResetCancel;
+    if (this.screen === this.screens.worldComplete) return this.btnWorldNext;
     return null;
   }
   // Which button is under the pointer? `pad` grows the target, in units.
@@ -719,7 +761,7 @@ export class UI {
   // True while a level is in progress (playing, paused, or just cleared).
   get inLevel() {
     const n = this.screen && this.screen.name;
-    return (!n && this.screens.hud.on) || n === "pause" || n === "win" || (n === "settings" && this._settingsFrom === "pause");
+    return (!n && this.screens.hud.on) || n === "pause" || n === "win" || n === "worldComplete" || (n === "settings" && this._settingsFrom === "pause");
   }
   _leaveLevel() {
     this.save.flush();
@@ -783,6 +825,7 @@ export class UI {
     this.engine.input.setEnabled(false);
   }
   startLevel(def) {
+    this.completion = null;
     this._set(null); this._hud(true);
     this._nameStr = def.name.toUpperCase().replace(/^LAB (\S+)\s*\S\s*/, "^LAB $1^   ");
     this.hudName._str = null; this.hudName.set(this._nameStr);
@@ -794,6 +837,7 @@ export class UI {
   }
   _replay() { this._set(null); this._hud(true); this.engine.input.setEnabled(true); this.game.restart(); }
   _next() {
+    if (this.completion) { this._showWorldComplete(); return; }
     const next = this._nextAvailable(this.game.def.id);
     if (next) this.startLevel(next); else this.showLevels();
   }
@@ -825,10 +869,11 @@ export class UI {
         w.sub.set(sub);
       });
       this.winStats.set(`TIME ^${info.time.toFixed(2)}s^      BEST ^${best != null ? best.toFixed(2) + "s" : "—"}^      FLIPS ^${info.flips}^`);
+      this.completion = worldCompletion(this.levels, this.save, info);
       const after = this._nextAvailable(info.id);
       const last = !after;
       if (after) this.audio.preloadWorld(after.world);
-      this.btnNext.label.set(last ? "ALL LABS" : "NEXT LAB");
+      this.btnNext.label.set(this.completion ? "WORLD COMPLETE" : last ? "ALL LABS" : "NEXT LAB");
       this._set("win");
       this.engine.input.setEnabled(false);
     }, 600);
@@ -907,6 +952,13 @@ export class UI {
         w.star.rotation.x = Math.sin(t * 1.1 + i * 2) * 0.12;
         if (W.on && !w.rang && a > 0.45) { w.rang = true; if (w.on) this.audio.star(i); }
       });
+    }
+
+    const C = this.screens.worldComplete;
+    if (C.root.visible) {
+      this.worldTrophy.rotation.y = Math.sin(t * 1.3) * 0.4;
+      this.worldTrophy.rotation.z = Math.sin(t * 0.9) * 0.08;
+      this.worldTitle.letters.forEach((m, i) => { m.position.y = Math.sin(t * 1.6 - i * 0.5) * 0.035; });
     }
 
     const H = this.screens.hud;
