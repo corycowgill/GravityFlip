@@ -30,15 +30,18 @@ Use `?nointro` to bypass it.
 
 ## Goals
 
-Thirty-five levels in seven worlds. Each level awards up to three stars:
+Thirty-seven levels in seven worlds. Each level awards up to three stars:
 
 - **Clear** it: reach the exit.
 - **Shard**: grab the gold crystal on the way. It always sits off the obvious
   route, so it asks for a second, longer plan.
-- **Par**: finish in no more flips than the level's par. Par is the shortest
-  route a person can reliably perform, so it is a tight target, not a gift.
+- **Par**: collect the shard and reach the exit within the flip target, without
+  undo. Every level has a verified three-star route in a single clean attempt.
 
-The shard and par stars do not have to be earned in the same run.
+Clear and shard progress can still be earned on separate attempts. A fresh
+three-star run collects the shard, meets par, and reaches the exit together.
+Previously earned medals remain saved. Ghosts prefer a complete shard route,
+then the fewest flips and fastest time.
 
 ## Layout
 
@@ -175,8 +178,8 @@ accepted if a person could perform it:
   a bounce pad) is timed from the previous input, the way a player times it,
   and only a couple of those are allowed per route.
 
-It also fails a level whose par is tighter than the shortest human-performable
-route (and notes one that is looser), and exits non-zero on any failure, so it
+It also fails a level whose par is tighter than its verified human-performable
+shard route, and exits non-zero on any failure, so it
 can gate level changes.
 
 Design helpers:
@@ -187,3 +190,5 @@ node scripts/shard-map.mjs 3-4                   # flips needed to reach each op
 ```
 
 Assist regression checks run with `node scripts/assists.mjs`.
+
+Three-star save verification runs with `node scripts/three-stars.mjs`.

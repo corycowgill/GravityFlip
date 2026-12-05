@@ -31,10 +31,16 @@ export class Save {
     const run = this.data.runs[id];
     return run && Number.isFinite(run.flips) && Array.isArray(run.samples) ? run : null;
   }
-  setRun(id, flips, samples, time) {
+  setRun(id, flips, samples, time, shard = false) {
     const previous = this.getRun(id);
-    if (previous && (previous.flips < flips || (previous.flips === flips && previous.time <= time))) return;
-    this.data.runs[id] = { flips, time, samples: samples.map(sample => [...sample]) };
+    // Prefer a complete shard route, then fewer flips, then faster time.
+    if (previous) {
+      const previousShard = !!previous.shard;
+      if (previousShard && !shard) return;
+      if (previousShard === shard &&
+          (previous.flips < flips || (previous.flips === flips && previous.time <= time))) return;
+    }
+    this.data.runs[id] = { flips, time, shard, samples: samples.map(sample => [...sample]) };
     this._save();
   }
   // Medals are earned independently and never lost.

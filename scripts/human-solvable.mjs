@@ -21,7 +21,7 @@
 //
 // Usage: node scripts/human-solvable.mjs [levelId ...] [--write]
 //   --write   save the found plans to scripts/solutions.json
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { Game } from "../js/game.js";
 import { LEVELS } from "../js/levels.js";
 
@@ -293,15 +293,14 @@ for (const def of levels) {
   }
   const a = fmt(def, r.found);
   out[def.id] = { clear: r.found.map(([f, d]) => [Math.round(f * 1000 / HZ), d]) };
-  let note = "";
-  if (r.found.length > def.par) { bad++; note = `  PAR ${def.par} IS NOT HUMAN-REACHABLE`; }
-  else if (r.found.length < def.par) note = `  (par ${def.par} is loose)`;
-  console.log(`ok   ${def.id.padEnd(4)} clear  ${r.found.length} flips (par ${def.par}), tightest ${String(Math.min(...a.win)).padStart(4)} ms  ${a.text}${note}`);
+  // Check the par target against the complete shard route below.
+  console.log(`ok   ${def.id.padEnd(4)} clear  ${r.found.length} flips (par ${def.par}), tightest ${String(Math.min(...a.win)).padStart(4)} ms  ${a.text}`);
   if (def.layout.includes("*")) {
     const rs = solve(def, true);
     needShards = true;
     if (!rs.found) { bad++; console.log(`FAIL ${def.id.padEnd(4)} shard  — the shard cannot be collected with human timing (${rs.rejected} twitchy, ${rs.nodes} nodes)`); }
     else {
+      if (rs.found.length > def.par) { bad++; console.log(`FAIL ${def.id} three stars need ${rs.found.length} flips, above par ${def.par}`); }
       const b = fmt(def, rs.found);
       out[def.id].shard = rs.found.map(([f, d]) => [Math.round(f * 1000 / HZ), d]);
       console.log(`     ${"".padEnd(4)} shard  ${rs.found.length} flips, tightest ${String(Math.min(...b.win)).padStart(4)} ms  ${b.text}`);
@@ -310,7 +309,11 @@ for (const def of levels) {
   }
   if (args.includes("--time")) console.log(`     [${Date.now() - t0} ms]`);
 }
-if (write) writeFileSync(new URL("./solutions.json", import.meta.url), JSON.stringify(out, null, 1) + "\n");
-console.log(bad ? `\n${bad} problem(s): not every level is human-solvable` : `\nAll ${levels.length} levels are human-solvable (clear and shard routes).`);
+if (write && !bad) {
+  const path = new URL("./solutions.json", import.meta.url);
+  const previous = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+  writeFileSync(path, JSON.stringify({ ...previous, ...out }, null, 1) + "\n");
+}
+console.log(bad ? `\n${bad} problem(s): not every level is human-solvable` : `\nAll ${levels.length} levels are human-solvable (clear and three-star routes).`);
 process.exit(bad ? 1 : 0);
 }

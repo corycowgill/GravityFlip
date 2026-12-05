@@ -13,7 +13,7 @@
 // Movement model: a flip makes you fall in that direction until something
 // stops you, and you can flip again in mid-air.
 //
-// `par` is the fewest flips a person can clear the level in. Every level is
+// `par` targets a clean run that collects the shard AND reaches the exit. Every level is
 // checked by scripts/human-solvable.mjs, which proves that the exit AND the
 // shard can be reached with inputs that each have a >= 200 ms timing window.
 import { TILE, COLS, ROWS } from "./tiles.js";
@@ -58,7 +58,7 @@ const FULL = "##############################";
 
 export const LEVELS = [
   // ====================================================== WORLD 1: BASICS
-  lvl("1-1", "Hello", "Swipe RIGHT. Gravity goes where you point.", 1, [
+  lvl("1-1", "Hello", "Swipe RIGHT. Gravity goes where you point.", 3, [
     "##################",
     "#.......*........#",
     "#................#",
@@ -67,7 +67,7 @@ export const LEVELS = [
     "#.@.............E#",
     "##################",
   ]),
-  lvl("1-2", "Up Is Down", "Any wall can be the floor. The exit is on the ceiling.", 2, [
+  lvl("1-2", "Up Is Down", "Any wall can be the floor. The exit is on the ceiling.", 5, [
     "####################",
     "#.........*#......E#",
     "#..........#.......#",
@@ -77,7 +77,7 @@ export const LEVELS = [
     "#.@................#",
     "####################",
   ]),
-  lvl("1-3", "Brakes", "You fall until something stops you. Use the blocks as brakes.", 4, [
+  lvl("1-3", "Brakes", "You fall until something stops you. Use the blocks as brakes.", 5, [
     "#############E######",
     "#..................#",
     "#..................#",
@@ -87,7 +87,7 @@ export const LEVELS = [
     "#.@...#............#",
     "####################",
   ]),
-  lvl("1-4", "Spike Hop", "Spikes kill. Hop over them by way of the ceiling.", 7, [
+  lvl("1-4", "Spike Hop", "Spikes kill. Hop over them by way of the ceiling.", 8, [
     "######################",
     "#*......#............#",
     "#....................#",
@@ -96,7 +96,7 @@ export const LEVELS = [
     "#.@.^^^...#^^^^^^^^^E#",
     "######################",
   ]),
-  lvl("1-5", "Look First", "Trace the whole fall before you flip. Where does it end?", 5, [
+  lvl("1-5", "Look First", "Trace the whole fall before you flip. Where does it end?", 6, [
     "########################",
     "#.............*.......<#",
     "#.......#.............<#",
@@ -106,7 +106,7 @@ export const LEVELS = [
     "#.@......#............<#",
     "########################",
   ]),
-  lvl("1-6", "Mid-Air", "You can flip while you're falling. Drop DOWN once you clear the ledge.", 3, [
+  lvl("1-6", "Mid-Air", "You can flip while you're falling. Drop DOWN once you clear the ledge.", 5, [
     "##############################",
     "#...........................<#",
     "#...........................<#",
@@ -118,7 +118,7 @@ export const LEVELS = [
   ]),
 
   // ====================================================== WORLD 2: TIMING
-  lvl("2-1", "First Beam", "Beams pulse. They glow before they fire — cross when it's dark.", 1, [
+  lvl("2-1", "First Beam", "Beams pulse. They glow before they fire — cross when it's dark.", 3, [
     "######################",
     "#..........*.........#",
     "#....................#",
@@ -126,7 +126,7 @@ export const LEVELS = [
     "#.@.................E#",
     "######################",
   ], { lasers: [beamV(10, 1, 4, 2.0, 0.5, 0)] }),
-  lvl("2-2", "Safe Harbour", "The block gives you somewhere to wait. Or risk both beams in one go.", 3, [
+  lvl("2-2", "Safe Harbour", "The block gives you somewhere to wait. Or risk both beams in one go.", 4, [
     "######################",
     "#....................#",
     "#....................#",
@@ -134,7 +134,7 @@ export const LEVELS = [
     "#.@........#........E#",
     "######################",
   ], { lasers: [beamV(6, 1, 4, 2.0, 0.4, 0), beamV(15, 1, 4, 2.0, 0.4, 1.0)] }),
-  lvl("2-3", "Cross Fire", "Three beams, three moves. Rest in the corners between them.", 3, [
+  lvl("2-3", "Cross Fire", "Three beams, three moves. Rest in the corners between them.", 4, [
     "####################",
     "#E.................#",
     "#########..........#",
@@ -144,7 +144,7 @@ export const LEVELS = [
     "#.@................#",
     "####################",
   ], { lasers: [beamV(10, 3, 6, 1.8, 0.5, 0), beamH(4, 11, 18, 1.8, 0.5, 0.6), beamV(5, 1, 1, 1.8, 0.5, 1.2)] }),
-  lvl("2-4", "Sprint", "These beams run the whole corridor. Go the instant one dies.", 3, [
+  lvl("2-4", "Sprint", "These beams run the whole corridor. Go the instant one dies.", 5, [
     "##########################",
     "#E.......................#",
     "########################.#",
@@ -153,7 +153,7 @@ export const LEVELS = [
     "#...........*............#",
     "##########################",
   ], { lasers: [beamH(1, 22, 3, 2.6, 0.42, 0.9), beamH(3, 22, 4, 2.6, 0.42, 0), beamH(5, 22, 3, 2.6, 0.46, 1.7)] }),
-  lvl("2-5", "Gauntlet", "A pulse, a sprint, then two beams out of step.", 6, [
+  lvl("2-5", "Gauntlet", "A pulse, a sprint, then two beams out of step.", 7, [
     "##########################",
     "#.@......................#",
     "########################.#",
@@ -165,14 +165,14 @@ export const LEVELS = [
   ], { lasers: [beamV(12, 1, 1, 2.4, 0.5, 0), beamH(3, 22, 3, 2.4, 0.4, 0.5), beamV(8, 5, 6, 2.4, 0.4, 0), beamV(17, 5, 6, 2.4, 0.4, 1.2)] }),
 
   // ====================================================== WORLD 3: OBJECTS
-  lvl("3-1", "Lean On It", "Crates fall with you. Let one stop you a step short.", 2, [
+  lvl("3-1", "Lean On It", "Crates fall with you. Let one stop you a step short.", 4, [
     "#################E##",
     "#*.................#",
     "#..................#",
     "#.@..C.............#",
     "####################",
   ]),
-  lvl("3-2", "Step Up", "A crate makes a fine step. Land on it.", 3, [
+  lvl("3-2", "Step Up", "A crate makes a fine step. Land on it.", 5, [
     "######################",
     "#*...................#",
     "#.@..................#",
@@ -181,7 +181,7 @@ export const LEVELS = [
     "#....C...............#",
     "######################",
   ]),
-  lvl("3-3", "Plate & Door", "Park the crate on the plate. The pocket keeps it there.", 2, [
+  lvl("3-3", "Plate & Door", "Park the crate on the plate. The pocket keeps it there.", 4, [
     "################E#######",
     "################D#######",
     "#*...............#######",
@@ -190,14 +190,14 @@ export const LEVELS = [
     "#......C..............P#",
     "########################",
   ]),
-  lvl("3-4", "Shield", "That beam never sleeps. Walk behind the crate.", 4, [
+  lvl("3-4", "Shield", "That beam never sleeps. Walk behind the crate.", 6, [
     "######################",
     "#.*.#...C..###########",
     "#.......#..########E##",
     "#.....@..............#",
     "######################",
   ], { lasers: [beamH(3, 20, 11)] }),
-  lvl("3-5", "Block the Beam", "Park the crate in the beam, then cross underneath.", 4, [
+  lvl("3-5", "Block the Beam", "Park the crate in the beam, then cross underneath.", 7, [
     FULL,
     "#................#....*......#",
     "#................#...........#",
@@ -216,7 +216,7 @@ export const LEVELS = [
     "#....@......#...............E#",
     FULL,
   ], { lasers: [beamV(16, 1, 15)] }),
-  lvl("3-6", "Heavy Lifting", "Heavy crates are slow off the mark. Be through the door before it leaves the plate.", 2, [
+  lvl("3-6", "Heavy Lifting", "Heavy crates are slow off the mark. Be through the door before it leaves the plate.", 5, [
     "#####...D..................E.#",
     "#####.########################",
     "#####.########################",
@@ -228,7 +228,7 @@ export const LEVELS = [
     "#P...#########################",
     "##############################",
   ], { objects: [{ kind: "crate", x: 1, y: 8, weight: 2 }] }),
-  lvl("3-7", "Two Plates", "Two crates, two plates. Order matters.", 3, [
+  lvl("3-7", "Two Plates", "Two crates, two plates. Order matters.", 4, [
     FULL,
     "##############P###############",
     "##############.###############",
@@ -249,7 +249,7 @@ export const LEVELS = [
   ]),
 
   // ====================================================== WORLD 4: DESYNC
-  lvl("4-1", "Lag", "Crates here react a full second late. Be gone by then.", 2, [
+  lvl("4-1", "Lag", "Crates here react a full second late. Be gone by then.", 4, [
     "#*..................D......E.#",
     "###.##########################",
     "###.##########################",
@@ -261,7 +261,7 @@ export const LEVELS = [
     "#####.....P..........#########",
     "##############################",
   ], { desync: { kinds: ["crate"], delay: 1.0 }, objects: [{ kind: "crate", x: 10, y: 8 }] }),
-  lvl("4-2", "Catch", "Your step arrives a second after you do. Wait for it.", 3, [
+  lvl("4-2", "Catch", "Your step arrives a second after you do. Wait for it.", 8, [
     "######################",
     "#....................#",
     "#..................@.#",
@@ -270,7 +270,7 @@ export const LEVELS = [
     "#^......*.......C....#",
     "######################",
   ], { desync: { kinds: ["crate"], delay: 1.0 } }),
-  lvl("4-3", "Anchor", "Spheres ignore your flips. They only ever fall down.", 3, [
+  lvl("4-3", "Anchor", "Spheres ignore your flips. They only ever fall down.", 5, [
     "#...................D......E.#",
     "#.*.........##################",
     "#...........##################",
@@ -283,7 +283,7 @@ export const LEVELS = [
     "###########P##################",
     "##############################",
   ], { desync: { kinds: ["crate"], delay: 1.0, ignore: ["sphere"] } }),
-  lvl("4-4", "Stagger", "The crate shields you — until it catches up. Don't linger.", 2, [
+  lvl("4-4", "Stagger", "The crate shields you — until it catches up. Don't linger.", 3, [
     FULL,
     "##########E###################",
     "##########.###################",
@@ -302,7 +302,7 @@ export const LEVELS = [
     "#*@........###################",
     FULL,
   ], { desync: { kinds: ["crate"], delay: 1.0 }, lasers: [beamH(8, 1, 28)] }),
-  lvl("4-5", "Last Word", "The crate only hears your last flip. Change your mind before it moves.", 3, [
+  lvl("4-5", "Last Word", "The crate only hears your last flip. Change your mind before it moves.", 7, [
     "##P###################",
     "#..vvvvvvv.........DE#",
     "#...................##",
@@ -321,7 +321,7 @@ export const LEVELS = [
     "#.@.........*..^^^^.....E#",
     "#~~~~~~~~~~~~~~###########",
   ]),
-  lvl("5-2", "Bounce", "Bounce pads never stop. Flip sideways near the top of a bounce.", 4, [
+  lvl("5-2", "Bounce", "Bounce pads never stop. Flip sideways near the top of a bounce.", 5, [
     "###########################",
     "######################..*##",
     "######################...E#",
@@ -332,7 +332,7 @@ export const LEVELS = [
     "#@..#....................##",
     "#B######################B##",
   ]),
-  lvl("5-3", "Slip", "Ice won't slow you. Get moving, then come back DOWN.", 3, [
+  lvl("5-3", "Slip", "Ice won't slow you. Get moving, then come back DOWN.", 5, [
     "##############################",
     "#...........................*#",
     "#...........................<#",
@@ -343,7 +343,7 @@ export const LEVELS = [
     "#######################...E###",
     "##############################",
   ]),
-  lvl("5-4", "Shatter", "Glass breaks if you hit it fast enough. No room for a run-up? Make some.", 4, [
+  lvl("5-4", "Shatter", "Glass breaks if you hit it fast enough. No room for a run-up? Make some.", 6, [
     "####################",
     "###.################",
     "###.################",
@@ -355,7 +355,7 @@ export const LEVELS = [
   ]),
 
   // ====================================================== WORLD 6: FIELDS
-  lvl("6-1", "Updraft", "Fields override gravity while you're inside. Ride it over the wall.", 2, [
+  lvl("6-1", "Updraft", "Fields override gravity while you're inside. Ride it over the wall.", 7, [
     FULL,
     "#.................#vvvv......#",
     "#............................#",
@@ -374,7 +374,7 @@ export const LEVELS = [
     "#.@..............*#.........E#",
     FULL,
   ], { zones: [zone(8, 3, 8, 13, UP)] }),
-  lvl("6-2", "Lift Shafts", "Fall into a lift and it carries you up a floor. Where you get on decides where you get off.", 5, [
+  lvl("6-2", "Lift Shafts", "Fall into a lift and it carries you up a floor. Where you get on decides where you get off.", 7, [
     FULL,
     "#............................#",
     "#............................#",
@@ -393,7 +393,7 @@ export const LEVELS = [
     "#.@..........................#",
     FULL,
   ], { zones: [zone(28, 9, 1, 7, UP), zone(1, 3, 1, 8, UP)] }),
-  lvl("6-3", "Final Lab", "Everything you've learned. Beams, lifts, lag, glass.", 4, [
+  lvl("6-3", "Systems Check", "Trace the lift route before you launch.", 10, [
     FULL,
     "#.........G..................#",
     "#.........G..................#",
@@ -418,8 +418,28 @@ export const LEVELS = [
     zones: [zone(28, 9, 1, 7, UP), zone(1, 3, 1, 8, UP)],
   }),
 
+  // A local field can park an object while the player changes global gravity.
+  lvl("6-4", "Local Anchor", "Which part of the room keeps its own down?", 4, [
+    "############################",
+    "############################",
+    "############################",
+    "##.C.............###########",
+    "################.###########",
+    "################.###########",
+    "################.###########",
+    "########*.............D...E#",
+    "############.###.###########",
+    "############.###.###########",
+    "############.###P###########",
+    "############.###############",
+    "############.###############",
+    "##@..........###############",
+    "############################",
+    "############################",
+  ], { zones: [zone(16, 3, 1, 8, DOWN)] }),
+
   // ====================================================== WORLD 7: APPLIED PHYSICS
-  lvl("7-1", "Break the Seal", "What happens to the weight when the glass goes?", 3, [
+  lvl("7-1", "Break the Seal", "What happens to the weight when the glass goes?", 4, [
     "##########################",
     "########O#################",
     "#.@.....G.............####",
@@ -432,7 +452,7 @@ export const LEVELS = [
     "##########################",
   ], { desync: { ignore: ["sphere"] } }),
 
-  lvl("7-2", "Free Transfer", "How far can one flip carry you?", 3, [
+  lvl("7-2", "Free Transfer", "How far can one flip carry you?", 5, [
     "############################",
     "#.@......###################",
     "########.###################",
@@ -452,7 +472,7 @@ export const LEVELS = [
     "############################",
   ], { zones: [zone(8, 7, 5, 3, RIGHT)] }),
 
-  lvl("7-3", "Last Call", "The beam has a rhythm. The crate waits for your signal.", 2, [
+  lvl("7-3", "Last Call", "The beam has a rhythm. The crate waits for your signal.", 3, [
     "##############################",
     "##############################",
     "##############################",
@@ -471,7 +491,7 @@ export const LEVELS = [
     lasers: [beamV(16, 3, 3, 2.6, 0.46)],
   }),
 
-  lvl("7-4", "Bank Shot", "Load the spring. Break the roof.", 3, [
+  lvl("7-4", "Bank Shot", "Load the spring. Break the roof.", 5, [
     "##########################",
     "#####E...............G..*#",
     "#####E...............G...#",
@@ -487,7 +507,7 @@ export const LEVELS = [
     "##########################",
   ]),
 
-  lvl("7-5", "Special Delivery", "Watch the freight dock before you cross.", 5, [
+  lvl("7-5", "Special Delivery", "Watch the freight dock before you cross.", 8, [
     "############################",
     "##.................#########",
     "##.................#########",
@@ -506,4 +526,24 @@ export const LEVELS = [
     zones: [zone(7, 1, 11, 5, DOWN), zone(18, 1, 1, 7, RIGHT)],
     lasers: [beamV(18, 2, 11)],
   }),
+
+  // Reuse the anchor principle: the same crate powers a door and blocks a beam.
+  lvl("7-6", "Double Duty", "One crate. Two reasons to keep it parked.", 7, [
+    "############################",
+    "############################",
+    "############################",
+    "##.C.............#########*#",
+    "################.#########.#",
+    "################.#########.#",
+    "###############.P..........#",
+    "#####################.####.#",
+    "#####################.####.#",
+    "#####################.####D#",
+    "########..............####E#",
+    "############.###############",
+    "############.###############",
+    "##@..........###############",
+    "############################",
+    "############################",
+  ], { zones: [zone(16, 3, 1, 4, DOWN)], lasers: [beamH(6, 15, 26)] }),
 ];

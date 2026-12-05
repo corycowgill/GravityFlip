@@ -286,7 +286,7 @@ export class UI {
       "^HINTS^   H or HINT reveals one clue at a time. Ghost replay is in pause.",
       "^NO JUMPING^   You flip gravity, then fall until something stops you.",
       "^MID-AIR^   You can flip while falling. Your speed carries into the new fall.",
-      "^THREE STARS^   Clear the lab, grab the gold shard, and finish within par flips. They don't have to be the same run.",
+      "^THREE STARS^   Clear earns one. Bring the shard home for two. Do both within par, without undo, for three.",
       "^CONTROLS^   Swipe, or use the arrow keys / WASD. R restarts, Esc pauses.",
       "^SLOW-MO^   Hold a tap, or hold Space.",
       "^DANGER^   Spikes, lasers and the void all kill you.",
@@ -755,7 +755,7 @@ export class UI {
       const rows = [
         [true, "CLEARED", "lab complete"],
         [info.allShards, "SHARD", info.allShards ? "collected" : "missed"],
-        [info.underPar, `PAR ${info.par}`, info.usedUndo ? "practice run" : info.underPar ? `done in ${info.flips}` : `took ${info.flips} flips`],
+        [info.underPar, `PAR ${info.par}`, info.usedUndo ? "practice run" : !info.allShards ? "bring the shard" : `shard in ${info.flips} flips`],
       ];
       this.winStars.forEach((w, i) => {
         const [on, head, sub] = rows[i];
@@ -868,7 +868,7 @@ export class UI {
       this.hudShard.rotation.z = this.shardPop * 3;
       const best = this.save.getBest(g.def.id);
       const run = this.save.getRun(g.def.id);
-      this.hudBest.set(run ? `BEST ${run.flips} FLIPS` : best != null ? `BEST ${best.toFixed(2)}s` : "");
+      this.hudBest.set(run ? `${run.shard ? "SHARD BEST" : "CLEAR BEST"} ${run.flips}` : best != null ? `BEST ${best.toFixed(2)}s` : "");
       // level hint
       this.toastT += dt;
       this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state !== "win" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);

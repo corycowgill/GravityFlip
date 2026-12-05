@@ -86,4 +86,4 @@ assert.deepEqual(game.level.grid, delayed.grid);
 assert.deepEqual(game.lasers, delayed.lasers);
 assert.deepEqual(game._activePlates, delayed.plates);
 assert.equal(game.paused, true);
-console.log("Assist checks passed. All 70 saved clear/shard routes work through the normal flip entry point.");
+console.log(`Assist checks passed. All ${LEVELS.length * 2} saved clear/shard routes work through the normal flip entry point.`);

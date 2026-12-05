@@ -198,12 +198,12 @@ export class Game {
     this.winT = 0;
     const p = this.player;
     const allShards = this.shards >= this.shardsTotal;
-    const underPar = !this.usedUndo && this.def.par != null && this.flips <= this.def.par;
+    const underPar = allShards && !this.usedUndo && this.def.par != null && this.flips <= this.def.par;
     if (this.save) {
       this.save.setCleared(this.def.id);
       if (!this.usedUndo) {
         this.save.setBest(this.def.id, this.elapsed);
-        this.save.setRun?.(this.def.id, this.flips, this.recording, this.elapsed);
+        this.save.setRun?.(this.def.id, this.flips, this.recording, this.elapsed, allShards);
       }
       if (this.save.setMedals) this.save.setMedals(this.def.id, { shard: allShards, par: underPar });
     }
