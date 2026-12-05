@@ -186,13 +186,18 @@ export const HINTS = {
     "Start RIGHT and wait for the crate to dock. Go UP through the seal, then RIGHT and UP at the middle stop. Cross RIGHT, climb UP through the shard hatch, then drop DOWN to the exit."
   ],
   "2-6": [
-    "The tall shaft opens above the right-hand spike wall. The middle arm ends in spikes.",
-    "Start RIGHT. At the green chevron, flip UP. Your sideways momentum carries you into the shaft while you rise clear of the spikes.",
-    "For the shard, reach the top, go LEFT, then DOWN onto the lower shelf. Continue LEFT for the shard, then UP and RIGHT to the exit."
+    "The shaft has spikes at both ends. Turn UP before the wall, then LEFT while you are still rising.",
+    "Start RIGHT and turn UP at the first chevron. Turn LEFT at the second chevron to clear the ceiling spikes; the short ledge catches your upward momentum.",
+    "For the shard, make both timed turns, then go DOWN onto the lower shelf before reaching the exit. Continue LEFT for the shard, then UP and RIGHT."
   ],
   "6-5": [
     "A field sets your fall direction inside its border. Your selected gravity takes over again when you leave it.",
     "Launch RIGHT. Select DOWN as you ride the upward field, then UP as you reach the end of the downward field. Brake your vertical momentum before the spikes.",
     "For the shard, first hop UP from the launch shelf and reverse DOWN promptly. Settle back on the shelf, then cross RIGHT, DOWN, UP."
+  ],
+  "7-7": [
+    "The crate has two jobs. It must shield your crossing before it can open the exit.",
+    "Send it RIGHT to block the beam, then climb and cross below it. Reach the raised room on the far side before sending it LEFT to the plate.",
+    "Start RIGHT, UP, RIGHT, UP, LEFT. Wait for the crate to dock on its downward field, then go RIGHT to the exit. Visit the upper pocket first for the shard."
   ]
 };

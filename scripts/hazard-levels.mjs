@@ -32,6 +32,10 @@ assert.equal(lateTurn.state, "dead");
 assert.equal(lateTurn.deathInfo.cause, "spike");
 assert(lateTurn.undo(), "Recover from the maze's lethal dead end");
 assert.equal(lateTurn.state, "play");
+const missedCeilingTurn = play("2-6", [[700, "right"], [1500, "up"]]);
+assert.equal(missedCeilingTurn.state, "dead");
+assert.equal(missedCeilingTurn.deathInfo.cause, "spike");
+assert(missedCeilingTurn.undo(), "The ceiling mistake remains recoverable");
 assert.equal(play("6-5", [[800, "right"]]).state, "dead");
 assert.notEqual(play("6-5", plans["6-5"].clear, level => ({ ...level, gravityZones: [] })).state, "win");
 // Check two-flip shortcuts across the corridor's arrival times.

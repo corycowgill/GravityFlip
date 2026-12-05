@@ -169,10 +169,10 @@ export const LEVELS = [
   ], { lasers: [beamV(12, 1, 1, 2.4, 0.5, 0), beamH(3, 22, 3, 2.4, 0.4, 0.5), beamV(8, 5, 6, 2.4, 0.4, 0), beamV(17, 5, 6, 2.4, 0.4, 1.2)] }),
 
   // Turn into the open shaft before the spiked wall. The middle arm is a dead end.
-  lvl("2-6", "Wrong Turn", "RIGHT, then UP before the spikes. Your sideways momentum carries through the turn.", 7, [
+  lvl("2-6", "Wrong Turn", "Turn UP before the wall, then LEFT before the ceiling spikes.", 7, [
     "##############################",
     "##############################",
-    "##############################",
+    "####################vvvv###v##",
     "##.E........................##",
     "##..........................##",
     "##..*.......................##",
@@ -187,7 +187,7 @@ export const LEVELS = [
     "#...........................<#",
     "#.@.........................<#",
     "##############################",
-  ], { bonus: true, timingBudget: 4, turnMarkers: [{ x: 15, y: 14, dir: UP }] }),
+  ], { revision: 2, bonus: true, timingBudget: 4, turnMarkers: [{ x: 15, y: 14, dir: UP }, { x: 26, y: 8, dir: LEFT }] }),
 
   // ====================================================== WORLD 3: OBJECTS
   lvl("3-1", "Lean On It", "Crates fall with you. Let one stop you a step short.", 4, [
@@ -636,4 +636,25 @@ export const LEVELS = [
     "############################",
     "############################",
   ], { revision: 2, zones: [zone(16, 3, 1, 4, DOWN)], lasers: [beamH(6, 15, 26)] }),
+
+  // First the crate shields the lower crossing. Then return it to the anchored plate.
+  lvl("7-7", "One Crate, Two Jobs", "Park the shield, cross the beam, then send the crate home to open the exit.", 8, [
+    "##############################",
+    "##############################",
+    "##############################",
+    "##############################",
+    "##############################",
+    "################*#############",
+    "################.#############",
+    "################.#############",
+    "##PC.........###.#############",
+    "################..........D.E#",
+    "######################.#######",
+    "######.................#######",
+    "######.#######################",
+    "#...@..#######################",
+    "##############################",
+    "##############################",
+    "##############################",
+  ], { bonus: true, zones: [zone(2, 8, 1, 1, DOWN)], lasers: [beamV(12, 6, 11)] }),
 ];

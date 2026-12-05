@@ -989,6 +989,8 @@ export class UI {
       this.hudFlips.set(g.usedUndo ? `PRACTICE  ${g.flips} FLIPS` : `FLIPS ${g.flips} / ${g.def.par}`);
       this.hudFlips.setColor(over ? RED : 0xa9b8d8, over ? 1.3 : 1);
       const k = this.hudScale, has = g.shardsTotal > 0, got = has && g.shards >= g.shardsTotal;
+      const nameSpace = this.vw < 9.5 ? this.vw - this.safeSide * 2 : -this.hudName.userData.b.x - 1.8 * k;
+      this.hudName.scale.setScalar(Math.min(k, Math.max(0.1, nameSpace) / Math.max(0.1, this.hudName.w)));
       const fw = this.hudFlips.w * k, gapW = has ? 0.42 * k : 0;
       this.hudFlips.userData.b.x = -gapW / 2; this.hudShard.userData.b.x = fw / 2 + gapW / 2 - 0.02;
       this.hudShard.userData.gone = !has;
