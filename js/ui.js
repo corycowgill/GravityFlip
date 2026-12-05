@@ -84,6 +84,7 @@ export class UI {
     this._buildWin();
     this._buildPause();
     this._buildSettings();
+    this._buildReset();
     this._buildHud();
     for (const s of Object.values(this.screens)) this.scene.add(s.root);
     this._wireInput();
@@ -421,9 +422,30 @@ export class UI {
     } }), 0.2, "flip");
     this.btnHaptics.userData.gone = !this.hasHaptics; this.btnHaptics.enabled = this.hasHaptics;
     this._hapticsLabel();
+    this.btnReset = s.add(new Button(f, { w: 8, h: 0.85, label: "RESET PROGRESS", size: 0.23, edge: RED, onClick: () => this._set("reset") }), 0.24, "flip");
     this.setNow = s.add(new Text(f, { face: "display", size: 0.22, color: DIM, accent: GOLD, accentBoost: 1.4, track: 0.14 }), 0.26, "fade");
-    this.setCredit = s.add(new Text(f, { size: 0.3, color: DIM, text: "Soundtrack generated for this game with ACE-Step 1.5, an open-source music model." }), 0.3, "fade");
+    this.setCredit = s.add(new Text(f, { size: 0.24, color: DIM, text: "Soundtrack generated for this game with ACE-Step 1.5, an open-source music model." }), 0.3, "fade");
     this.setBack = s.add(new Button(f, { w: 2.8, h: 0.82, label: "BACK", size: 0.24, labelX: 0.22, icon: ICON.back, iconX: -0.75, iconSize: 0.34, edge: MAGENTA, onClick: () => this._settingsBack() }), 0.34, "flip");
+  }
+  _buildReset() {
+    const f = this.font;
+    const s = this.screens.reset = new Screen("reset", { dim: 1, back: () => this._set("settings") });
+    const title = s.add(new Text(f, { face: "display", size: 0.45, text: "RESET PROGRESS?", color: RED }), 0);
+    const detail = s.add(new Text(f, { size: 0.3, maxWidth: 7.4, text: "Delete completed labs, stars, best times, replays and playtest stats on this device.\n\nSound and vibration settings stay. This cannot be undone." }), 0.05);
+    this.btnResetCancel = s.add(new Button(f, { w: 6, h: 0.95, label: "KEEP MY PROGRESS", size: 0.25, onClick: () => this._set("settings") }), 0.1);
+    this.btnResetConfirm = s.add(new Button(f, { w: 6, h: 0.95, label: "DELETE PROGRESS", size: 0.25, edge: RED, onClick: () => {
+      clearTimeout(this._winTimer);
+      this.game.tracking = false;
+      this.save.resetProgress();
+      this._introShown.clear();
+      this.game.def = null;
+      this.game.load(this.levels[0]);
+      this.audio.pause(false);
+      this._settingsFrom = "menu";
+      this.showMenu();
+    } }), 0.15);
+    place(title, 0, 3); place(detail, 0, 1);
+    place(this.btnResetCancel, 0, -1.4); place(this.btnResetConfirm, 0, -2.65);
   }
   _hapticsLabel() {
     const on = this.save.setting("haptics", true);
@@ -433,13 +455,15 @@ export class UI {
   }
   _layoutSettings(vw, portrait) {
     const w = portrait ? 7.6 : 8.4;
-    let y = portrait ? 4.6 : (this.hasHaptics ? 2.4 : 2.0);
+    let y = portrait ? 4.6 : (this.hasHaptics ? 2.65 : 2.3);
     place(this.setHead, 0, portrait ? 6.3 : 3.9);
     for (const row of [this.slMusic, this.slSfx, this.btnHaptics]) {
       if (row.userData.gone) continue;
-      row.resize(w, 0.98); place(row, 0, y); y -= 1.28;
+      row.resize(w, 0.98); place(row, 0, y); y -= portrait ? 1.28 : 1.05;
     }
     y -= portrait ? 0 : 0.25;
+    this.btnReset.resize(w, 0.85); place(this.btnReset, 0, y - 0.05);
+    y -= 1.1;
     place(this.setNow, 0, y - 0.05);
     this.setCredit.maxWidth = portrait ? 7.2 : 11; this.setCredit._str = null; this.setCredit.set("Soundtrack generated for this game with ACE-Step 1.5, an open-source music model.");
     place(this.setCredit, 0, y - 0.85 - this.setCredit.h / 2);
@@ -459,6 +483,12 @@ export class UI {
     this.btnRestart = s.add(new Button(f, { w: 0.9, h: 0.9, cut: 0.2, icon: ICON.restart, iconSize: 0.46, fillA: 0.55, onClick: () => this.game.restart() }), 0, "fade");
     this.btnUndo = s.add(new Button(f, { w: 1.8, h: 0.8, label: "UNDO", size: 0.2, fillA: 0.7, onClick: () => this.game.undo() }), 0, "fade");
     this.btnHint = s.add(new Button(f, { w: 1.8, h: 0.8, label: "HINT", size: 0.2, fillA: 0.7, onClick: () => this.showHint() }), 0, "fade");
+    this.btnRetry = s.add(new Button(f, { w: 2.4, h: 0.8, label: "RETRY", size: 0.22, fillA: 0.8, onClick: () => this.game.restart() }), 0, "fade");
+    this.btnRetry.userData.gone = true; this.btnRetry.enabled = false;
+    this.failurePanel = s.add(new Panel({ w: 7.4, h: 1.25, cut: 0.2, fillA: 0.85, edge: RED, glow: 0.2 }), 0, "fade");
+    this.failureText = s.add(new Text(f, { size: 0.23, color: INK, boost: 1.1 }), 0, "fade");
+    this.machineText = s.add(new Text(f, { face: "display", size: 0.17, color: GOLD, mono: true }), 0, "fade");
+    this.failurePanel.userData.gone = this.failureText.userData.gone = true;
     this.toastPanel = s.add(new Panel({ w: 6, h: 0.9, cut: 0.2, fillA: 0.8, edge: MAGENTA, boost: 1.2, glow: 0.3, border: 0.02 }), 0, "fade");
     this.toastText = s.add(new Text(f, { size: 0.32, color: INK, boost: 1.1 }), 0, "fade");
     this.toastK = 0; this.toastT = 99;
@@ -487,6 +517,13 @@ export class UI {
     this._fitToast();
     place(sc(this.btnUndo), L + 1.05 * k, -VH / 2 + 0.62 * k);
     place(sc(this.btnHint), R - 1.05 * k, -VH / 2 + 0.62 * k);
+    place(sc(this.btnRetry), 0, -VH / 2 + 0.62 * k);
+    this.failureText.maxWidth = Math.min(vw - 1, 8 * k) / k;
+    this.failureText._str = null;
+    sc(this.failureText); sc(this.failurePanel); sc(this.machineText);
+    place(this.failurePanel, 0, -VH / 2 + 1.85 * k);
+    place(this.failureText, 0, -VH / 2 + 1.85 * k, 0.01);
+    place(this.machineText, 0, -VH / 2 + 1.35 * k);
     place(this.debug, L + 0.3, -VH / 2 + 0.3);
   }
   _fitToast() {
@@ -512,7 +549,7 @@ export class UI {
     const portrait = this.portrait = aspect < 1;
     const fit = {
       menu: portrait ? [8, 13.4] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2],
-      pause: portrait ? [8.2, 18.6] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6],
+      pause: portrait ? [8.2, 18.6] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6], reset: portrait ? [8.6, 10] : [13.5, 9.6],
     };
     for (const [name, [dw, dh]] of Object.entries(fit)) {
       const s = this.screens[name];
@@ -594,7 +631,7 @@ export class UI {
     const list = [];
     if (this.screen) list.push(...this.screen.buttons);
     else if (this.screens.hud.on) list.push(...this.screens.hud.buttons);
-    return list.filter((b) => b.enabled || b.def);
+    return list.filter((b) => !b.userData.gone && (b.enabled || b.def));
   }
   _default() {
     if (this.screen === this.screens.menu) return this.btnPlay;
@@ -603,6 +640,7 @@ export class UI {
     if (this.screen === this.screens.how) return this.howBack;
     if (this.screen === this.screens.pause) return this.btnResume;
     if (this.screen === this.screens.settings) return this.slMusic;
+    if (this.screen === this.screens.reset) return this.btnResetCancel;
     return null;
   }
   // Which button is under the pointer? `pad` grows the target, in units.
@@ -874,6 +912,25 @@ export class UI {
     const H = this.screens.hud;
     if (H.root.visible && g.def) {
       if (g.state === "play") this.hudTimer.set(g.elapsed.toFixed(2));
+      const dead = g.state === "dead";
+      this.btnRetry.enabled = dead;
+      this.btnRetry.userData.gone = !dead;
+      this.btnHint.enabled = !dead;
+      this.btnHint.userData.gone = dead;
+      this.failurePanel.userData.gone = this.failureText.userData.gone = !dead;
+      this.machineText.userData.gone = dead;
+      if (dead) {
+        const cause = { laser: "LASER HIT", spike: "SPIKE HIT", void: "OUT OF BOUNDS" }[g.deathInfo?.cause] || "TRY AGAIN";
+        const detail = g.history.length ? "Undo the last flip, or retry. Enter / A: retry" : "Retrying...";
+        this.failureText.set(cause + "\n" + detail);
+        this.failurePanel.resize(Math.min(this.vw / this.hudScale - 0.8, this.failureText.w + 0.8), this.failureText.h + 0.5);
+      } else {
+        let status = g.level.plates?.length ? `CIRCUIT ${g._activePlates.size}/${g.level.plates.length}  HOLD ALL PLATES` : "";
+        let delay = 0;
+        for (const o of g.dynObjs) if (o.pendingGravity) delay = Math.max(delay, o.desyncTimer);
+        if (delay > 0) status += (status ? "\n" : "") + `OBJECT FLIP IN ${(Math.ceil(delay * 10) / 10).toFixed(1)}s`;
+        this.machineText.set(status);
+      }
       this.btnUndo.enabled = g.history.length > 0 && ["play", "dead"].includes(g.state);
       this.btnHint.label.set(g.attempt >= 3 ? "HINT?" : "HINT");
       const over = g.usedUndo || g.flips > g.def.par;
@@ -893,7 +950,7 @@ export class UI {
       this.hudBest.set(run ? `${run.shard ? "SHARD BEST" : "CLEAR BEST"} ${run.flips}` : best != null ? `BEST ${best.toFixed(2)}s` : "");
       // level hint
       this.toastT += dt;
-      this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state !== "win" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);
+      this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state === "play" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);
       this.toastPanel.userData.a = this.toastK; this.toastText.userData.a = this.toastK;
     }
 

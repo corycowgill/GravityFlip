@@ -17,6 +17,11 @@ export class Save {
   _save() {
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch {}
   }
+  resetProgress() {
+    const settings = { ...this.data.settings };
+    this.data = { cleared: {}, best: {}, shard: {}, par: {}, settings, runs: {}, bestRevisions: {}, playtest: {} };
+    this._save();
+  }
   isCleared(id) { return !!this.data.cleared[id]; }
   setCleared(id) { this.data.cleared[id] = true; this._save(); }
   getBest(id, revision = 1) { return (this.data.bestRevisions[id] || 1) === revision ? this.data.best[id] || null : null; }

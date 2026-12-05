@@ -1,0 +1,34 @@
+// Behaviour checks for death recovery and intentional local progress deletion.
+import assert from 'node:assert/strict';
+import { Game } from '../js/game.js';
+import { Save } from '../js/save.js';
+import { LEVELS } from '../js/levels.js';
+import { unlockedLevels } from '../js/progression.js';
+const storage = new Map([['other-game', 'keep']]);
+globalThis.localStorage = { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) };
+const save = new Save('retry-reset');
+const handlers = {};
+const game = new Game({save,input:{on:(event,fn)=>handlers[event]=fn,setEnabled(){}}});
+const tick = count => { for(let i=0;i<count;i++) game.update(1/120); };
+game.load(LEVELS[0]);game.startTracking();
+game._killPlayer('spike');tick(120);
+assert.equal(game.state,'play','Deaths without a flip still recover automatically');
+assert.equal(save.playtest(LEVELS[0].id).restarts,0);
+game.flip('right');game._killPlayer('laser');tick(400);
+assert.equal(game.state,'dead');assert.equal(game.deathInfo.cause,'laser');
+const failed=game.snapshot();game.restore(failed);
+assert.notEqual(game.deathInfo,failed.deathInfo);
+game.paused=true;handlers.action();assert.equal(game.state,'dead');
+game.paused=false;handlers.action();assert.equal(game.state,'play');
+assert.equal(game.history.length,0);assert.equal(game.usedUndo,false);assert.equal(game.deathInfo,null);
+assert.equal(save.playtest(LEVELS[0].id).restarts,1);
+save.setSetting('music',.3);save.setSetting('sfx',.7);save.setSetting('haptics',false);save.setSetting('ghost',true);
+for(const level of LEVELS){save.setCleared(level.id);save.setMedals(level.id,{shard:true,par:true});save.setBest(level.id,2,level.revision);save.setRun(level.id,1,[[0,1,2,0]],2,true,level.revision);}
+assert.equal(save.totalStars(),111);
+save.resetProgress();
+const reloaded=new Save('retry-reset');
+assert.deepEqual(reloaded.data.settings,{music:.3,sfx:.7,haptics:false,ghost:true});
+for(const key of ['cleared','best','shard','par','runs','bestRevisions','playtest'])assert.deepEqual(reloaded.data[key],{});
+assert.equal(reloaded.totalStars(),0);assert.equal(storage.get('other-game'),'keep');
+assert.deepEqual([...unlockedLevels(LEVELS,reloaded)], [LEVELS[0].id]);
+console.log('Held death, automatic recovery without undo, action retry, and complete progress reset passed.');

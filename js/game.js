@@ -23,6 +23,7 @@ export class Game {
     this.t = 0;           // sim time since level load (slow-mo scaled)
     this.elapsed = 0;     // real play time since level load
     this.deathT = 0;
+    this.deathInfo = null;
     this.winT = 0;
     this.slow = false;
     this.paused = false;  // frozen behind the pause screen
@@ -58,6 +59,7 @@ export class Game {
     inp.on("preview", (dir) => {
       this.previewDir = this.state === "play" && !this.paused ? dir : null;
     });
+    inp.on("action", () => { if (!this.paused && this.state === "dead" && this.deathT > 0.15) this.restart(); });
     inp.on("undo", () => { if (!this.paused) this.undo(); });
     inp.on("slow", (v) => { this.slow = !!v; });
     inp.on("restart", () => { if (this.state === "play" || this.state === "dead") this.restart(); });
@@ -75,7 +77,9 @@ export class Game {
     this.state = "play";
     this.t = 0;
     this.elapsed = 0;
-    this.deathT = 0; this.winT = 0;
+    this.deathT = 0;
+    this.deathInfo = null;
+    this.winT = 0;
     this.doorAnim = 0; this.doorAnimTarget = 0;
     this._activePlates = new Set();
     this.history = [];
@@ -206,7 +210,9 @@ export class Game {
     p.alive = false;
     this.state = "dead";
     this.deathT = 0;
-    this.recordPlaytest("deaths", { x: p.x + p.w / 2, y: p.y + p.h / 2, cause });
+    this.previewDir = null;
+    this.deathInfo = { x: p.x + p.w / 2, y: p.y + p.h / 2, cause };
+    this.recordPlaytest("deaths", this.deathInfo);
     this._emit("die", { x: p.x + p.w / 2, y: p.y + p.h / 2, vx: p.vx, vy: p.vy, cause });
   }
 
@@ -260,6 +266,12 @@ export class Game {
 
   update(dtRaw) {
     if (this.state === "menu" || !this.level || this.paused) return;
+    // Hold the failed world still so its cause and the last-flip undo remain readable.
+    if (this.state === "dead") {
+      this.deathT += dtRaw;
+      if (!this.history.length && this.deathT > DEATH_RESTART) this.restart("death");
+      return;
+    }
     // Slow-mo scales the whole world (lasers, crates) so it reads consistently.
     const dt = this.slow ? dtRaw * 0.4 : dtRaw;
     this.t += dt;
@@ -307,9 +319,6 @@ export class Game {
         }
       }
       if (!p.alive && this.state === "play") this._killPlayer("spike");
-    } else if (this.state === "dead") {
-      this.deathT += dtRaw;
-      if (this.deathT > (this.history.length ? 2.5 : DEATH_RESTART)) this.restart("death");
     } else if (this.state === "win") {
       this.winT += dtRaw;
     }
@@ -667,6 +676,7 @@ export class Game {
       doorAnim: this.doorAnim, doorAnimTarget: this.doorAnimTarget,
       plates: new Set(this._activePlates),
       t: this.t, elapsed: this.elapsed, state: this.state,
+      deathInfo: this.deathInfo ? { ...this.deathInfo } : null,
       deathT: this.deathT, winT: this.winT, slow: this.slow,
       flips: this.flips, shards: this.shards,
     };
@@ -683,6 +693,7 @@ export class Game {
     this.doorAnim = s.doorAnim; this.doorAnimTarget = s.doorAnimTarget;
     this._activePlates = new Set(s.plates);
     this.t = s.t; this.elapsed = s.elapsed; this.state = s.state;
+    this.deathInfo = s.deathInfo ? { ...s.deathInfo } : null;
     this.deathT = s.deathT; this.winT = s.winT; this.slow = s.slow;
     this.flips = s.flips; this.shards = s.shards;
     this.fx.length = 0;

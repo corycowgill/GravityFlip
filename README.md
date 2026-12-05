@@ -20,6 +20,13 @@ On touch, drag to preview and release to flip. Z / Backspace, gamepad X, or
 UNDO restores the state before a flip. An attempt using undo is marked practice
 and can earn clear/shard stars. Restart for the par star and personal bests.
 
+After a failed flip, the room freezes with a cause label and a marker at the
+failure location. Undo stays available until you choose it or retry. Tap RETRY,
+press R / Enter, or use gamepad A for a fresh attempt. A death before the first
+flip still retries automatically. Plate connections pulse when their state
+changes; the HUD shows how many plates are held. Delayed objects show a timer
+and their pending direction, and gravity fields have fixed direction markers.
+
 H or HINT opens progressive clues with the game paused. The pause menu also
 toggles the optional ghost of your fewest-flips successful run. Older saves
 keep their progress and begin recording replays on their next clean clear.
@@ -110,7 +117,10 @@ the game so they share its bloom and screen effects:
 Mouse, touch, keyboard (arrows / Enter / Escape) and gamepad all drive it.
 Pausing (the HUD button, `Esc`, Start on a gamepad, or the window losing
 focus) freezes the simulation behind a pause screen; Settings holds the music
-and effects levels, which are saved with your progress.
+and effects levels, which are saved with your progress. RESET PROGRESS opens
+an in-game confirmation. Confirming clears completed labs, stars, best times,
+replays and playtest stats for this device, then returns to the main menu.
+Sound, vibration and ghost preferences are kept. Cancel or Escape keeps progress.
 
 To rebuild the font assets (Orbitron and Oxanium, both under the SIL Open Font
 License; see `tools/fonts/`):

@@ -1,6 +1,6 @@
 // Readable machinery cues and optional practice aids.
 import * as THREE from "three";
-import { TILE, COLS } from "../tiles.js";
+import { TILE, COLS, ROWS } from "../tiles.js";
 import { wx, wy } from "./levelview.js";
 
 export class Guidance {
@@ -10,6 +10,8 @@ export class Guidance {
     this.matrix = new THREE.Matrix4();
     this.amber = new THREE.Color(0xffd16d);
     this.green = new THREE.Color(0x7cebde);
+    this.red = new THREE.Color(0xff5c6b);
+    this.field = new THREE.Color(0xe388ff);
     this.dim = new THREE.Color(0x40506a);
     this.circle = Array.from({ length: 33 }, (_, i) => {
       const angle = Math.PI / 2 + i * Math.PI / 16;
@@ -62,6 +64,13 @@ export class Guidance {
       const bx = partial ? Math.cos(angle) : b[0], by = partial ? Math.sin(angle) : b[1];
       this._segment(x + a[0] * radius, y + a[1] * radius, x + bx * radius, y + by * radius, color, z);
     }
+  }
+
+  _arrow(x, y, dx, dy, size, color) {
+    const tx = x + dx * size, ty = y + dy * size;
+    this._segment(x - dx * size, y - dy * size, tx, ty, color);
+    this._segment(tx, ty, x + dy * size * 0.6, y - dx * size * 0.6, color);
+    this._segment(tx, ty, x - dy * size * 0.6, y + dx * size * 0.6, color);
   }
 
   update(game, dt) {
@@ -118,25 +127,55 @@ export class Guidance {
         const ax = wx((plate % COLS + 0.5) * TILE), ay = wy((Math.floor(plate / COLS) + 0.5) * TILE);
         for (const door of game.level.doors || []) {
           const bx = wx((door % COLS + 0.5) * TILE), by = wy((Math.floor(door / COLS) + 0.5) * TILE);
-          this.wires.push({ plate, ax, ay, bx, by });
+          this.wires.push({ plate, ax, ay, bx, by, active: game._activePlates.has(plate), pulse: 0 });
         }
       }
     }
     this.count = 0;
     for (const wire of this.wires) {
-      const color = game._activePlates.has(wire.plate) ? this.green : this.dim;
+      const active = game._activePlates.has(wire.plate);
+      if (active !== wire.active) { wire.active = active; wire.pulse = 0.7; }
+      if (!game.paused && game.state === "play") wire.pulse = Math.max(0, wire.pulse - dt);
+      const color = wire.pulse > 0 ? (active ? this.green : this.amber) : active ? this.green : this.dim;
       this._segment(wire.ax, wire.ay, wire.ax, wire.by, color);
       this._segment(wire.ax, wire.by, wire.bx, wire.by, color);
+      if (wire.pulse > 0) {
+        const vertical = Math.abs(wire.by - wire.ay), horizontal = Math.abs(wire.bx - wire.ax);
+        const travel = (1 - wire.pulse / 0.7) * (vertical + horizontal);
+        const x = travel <= vertical ? wire.ax : wire.ax + Math.sign(wire.bx - wire.ax) * (travel - vertical);
+        const y = travel <= vertical ? wire.ay + Math.sign(wire.by - wire.ay) * travel : wire.by;
+        this._ring(x, y, 0.12, 1, color);
+        this._ring(wire.bx, wire.by, 0.5 + wire.pulse * 0.3, 1, color);
+      }
     }
     for (const o of game.dynObjs) {
       if (!o.pendingGravity || o.desyncTimer <= 0) continue;
       const fraction = THREE.MathUtils.clamp(o.desyncTimer / (game.level.desync?.delay || 0.35), 0, 1);
-      this._ring(wx(o.x + o.w / 2), wy(o.y + o.h / 2), 0.7, fraction, this.amber);
+      const x = wx(o.x + o.w / 2), y = wy(o.y + o.h / 2);
+      this._ring(x, y, 0.7, fraction, this.amber);
+      this._arrow(x, y, o.pendingGravity.x, -o.pendingGravity.y, 0.3, this.amber);
     }
     for (const laser of game.lasers) {
       if (!laser.active) continue;
       const end = game._effectiveLaserEnd(laser);
       if (end.blocked) this._ring(wx(end.x), wy(end.y), 0.3, 1, this.green, 0.9);
+    }
+    for (const zone of game.level.gravityZones || []) {
+      const left = zone.x - COLS / 2, top = wy(zone.y * TILE);
+      const right = left + zone.w, bottom = top - zone.h;
+      this._segment(left, top, right, top, this.field);
+      this._segment(right, top, right, bottom, this.field);
+      this._segment(right, bottom, left, bottom, this.field);
+      this._segment(left, bottom, left, top, this.field);
+      this._arrow((left + right) / 2, (top + bottom) / 2, zone.dir.x, -zone.dir.y,
+        Math.min(0.45, zone.w * 0.3, zone.h * 0.3), this.field);
+    }
+    if (game.state === "dead" && game.deathInfo) {
+      const x = Math.max(-COLS / 2 + 0.4, Math.min(COLS / 2 - 0.4, wx(game.deathInfo.x)));
+      const y = Math.max(wy(ROWS * TILE) + 0.4, Math.min(wy(0) - 0.4, wy(game.deathInfo.y)));
+      this._ring(x, y, 0.6, 1, this.red, 1.1);
+      this._segment(x - 0.2, y - 0.2, x + 0.2, y + 0.2, this.red, 1.1);
+      this._segment(x - 0.2, y + 0.2, x + 0.2, y - 0.2, this.red, 1.1);
     }
     this.lines.visible = this.count > 0;
     this.lines.geometry.setDrawRange(0, this.count);
