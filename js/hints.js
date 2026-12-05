@@ -76,9 +76,9 @@ export const HINTS = {
     "For a three-star route, start with LEFT then UP. Bring the shard back to the exit."
   ],
   "3-5": [
-    "Park the crate in the beam, then cross underneath.",
-    "The crate above you can stop the vertical beam. Get it into the beam's column.",
-    "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
+    "Can the shield stay behind while you move on?",
+    "Send the crate into the beam column. Once it is parked, climb the far shaft for the shard and return down the same shaft.",
+    "For three stars, begin RIGHT then UP. Use the safe stops to plan the return."
   ],
   "3-6": [
     "Heavy crates are slow off the mark. Be through the door before it leaves the plate.",
@@ -96,9 +96,9 @@ export const HINTS = {
     "For a three-star route, start with UP then LEFT. Bring the shard back to the exit."
   ],
   "4-2": [
-    "Your step arrives a second after you do. Wait for it.",
-    "The landing you need arrives after you. Let the crate catch up before moving on.",
-    "For a three-star route, start with LEFT then UP. Bring the shard back to the exit."
+    "Your landing arrives late. What can you do while you wait?",
+    "The shard alcove is just above the left landing. Visit it while you wait, then let the crate catch up below you.",
+    "For three stars, begin LEFT then UP. Use the safe stops to plan the return."
   ],
   "4-3": [
     "Spheres ignore your flips. They only ever fall down.",
@@ -111,9 +111,9 @@ export const HINTS = {
     "For a three-star route, start with LEFT then RIGHT. Bring the shard back to the exit."
   ],
   "4-5": [
-    "The crate only hears your last flip. Change your mind before it moves.",
-    "A second flip resets the crate's delay and replaces its pending direction.",
-    "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
+    "The crate hears your last flip. When is it safe to change your mind?",
+    "Wait for the crate to reach its plate. The ceiling block stops a leftward fall before the spikes, so you can turn back safely.",
+    "For three stars, begin RIGHT then UP. Use the safe stops to plan the return."
   ],
   "5-1": [
     "Belts carry you \u2014 floor or ceiling. Step off after the spikes, and before the next ones.",
@@ -136,19 +136,19 @@ export const HINTS = {
     "For a three-star route, start with UP then DOWN. Bring the shard back to the exit."
   ],
   "6-1": [
-    "Fields override gravity while you're inside. Ride it over the wall.",
-    "The upward field lifts you over the wall. Your chosen gravity resumes outside it.",
-    "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
+    "Ride the field through the shard. Where does your chosen gravity resume?",
+    "The rightward fall becomes a rising arc through the field. Let that arc carry you through the shard before turning down.",
+    "For three stars, begin RIGHT then DOWN. Use the safe stops to plan the return."
   ],
   "6-2": [
-    "Fall into a lift and it carries you up a floor. Where you get on decides where you get off.",
-    "The two lifts carry you between floors. Use the corners to line up the next entry.",
-    "For a three-star route, start with RIGHT then LEFT. Bring the shard back to the exit."
+    "Which lift gets you home after the shard?",
+    "Drop onto the shard below the middle brake, then use the left lift. You can leave the right lift behind.",
+    "For three stars, begin RIGHT then LEFT. Use the safe stops to plan the return."
   ],
   "6-3": [
-    "Trace the lift route before you launch.",
-    "Stage the crate on its plate, use the two lifts, then build speed through the glass.",
-    "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
+    "One circuit, two lifts. Plan the return before you launch.",
+    "The upper block stops you at the shard. Drop down and send the crate right to reopen the door, then return left through the circuit.",
+    "For three stars, begin RIGHT then LEFT. Use the safe stops to plan the return."
   ],
   "7-1": [
     "What happens to the weight when the glass goes?",

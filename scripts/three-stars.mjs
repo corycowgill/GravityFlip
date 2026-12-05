@@ -43,7 +43,7 @@ for (const level of LEVELS) {
   // A later clear without the shard must not remove any previously earned medal.
   replay(level, solutions[level.id].clear, fresh);
   assert.equal(new Save("fresh-" + level.id).stars(level.id), 3);
-  assert.equal(fresh.getRun(level.id).shard, true, "Keep the complete shard replay");
+  assert.equal(fresh.getRun(level.id, level.revision || 1).shard, true, "Keep the complete shard replay");
 
   const practice = new Save("practice-" + level.id);
   const practiced = replay(level, route, practice, true);

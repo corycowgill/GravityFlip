@@ -60,7 +60,7 @@ for (const level of LEVELS) {
     }
     assert.equal(g.state, "win", level.id + " " + route);
     if (route === "shard") assert.equal(g.shards, g.shardsTotal);
-    assert(save.getRun(level.id));
+    assert(save.getRun(level.id, level.revision || 1));
   }
 }
 const persisted = new Save("legacy");

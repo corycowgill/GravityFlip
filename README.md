@@ -23,6 +23,8 @@ and can earn clear/shard stars. Restart for the par star and personal bests.
 H or HINT opens progressive clues with the game paused. The pause menu also
 toggles the optional ghost of your fewest-flips successful run. Older saves
 keep their progress and begin recording replays on their next clean clear.
+Revised rooms keep earned medals and start new time/replay records. An older
+room replay stays hidden until a new clean clear records the current revision.
 
 Startup plays the shared Hallucinated Games studio animation while assets load.
 Click/tap, Enter, Space or Escape skips it. Reduced motion shows a static logo.
@@ -42,6 +44,16 @@ Clear and shard progress can still be earned on separate attempts. A fresh
 three-star run collects the shard, meets par, and reaches the exit together.
 Previously earned medals remain saved. Ghosts prefer a complete shard route,
 then the fewest flips and fastest time.
+
+The first two labs introduce the controls in order. Later labs open in groups
+of up to three. Clear two in a group to open the next group. A final group
+containing one lab needs that clear. Unfinished and previously cleared labs
+stay available for revisits.
+
+PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
+deaths and their tile locations, undo/hint use, clears, and active play time.
+These counters are saved locally per room revision. Menu previews, trajectory
+predictions, and solver runs do not contribute.
 
 ## Layout
 
@@ -192,3 +204,5 @@ node scripts/shard-map.mjs 3-4                   # flips needed to reach each op
 Assist regression checks run with `node scripts/assists.mjs`.
 
 Three-star save verification runs with `node scripts/three-stars.mjs`.
+
+Design/progression and playtest counter checks run with `node scripts/design-regressions.mjs`.

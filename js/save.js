@@ -7,11 +7,11 @@ export class Save {
   _load() {
     try {
       const raw = localStorage.getItem(this.key);
-      if (!raw) return { cleared: {}, best: {}, shard: {}, par: {}, settings: {}, runs: {} };
+      if (!raw) return { cleared: {}, best: {}, shard: {}, par: {}, settings: {}, runs: {}, bestRevisions: {}, playtest: {} };
       const obj = JSON.parse(raw);
-      return { cleared: obj.cleared || {}, best: obj.best || {}, shard: obj.shard || {}, par: obj.par || {}, settings: obj.settings || {}, runs: obj.runs || {} };
+      return { cleared: obj.cleared || {}, best: obj.best || {}, shard: obj.shard || {}, par: obj.par || {}, settings: obj.settings || {}, runs: obj.runs || {}, bestRevisions: obj.bestRevisions || {}, playtest: obj.playtest || {} };
     } catch {
-      return { cleared: {}, best: {}, shard: {}, par: {}, settings: {}, runs: {} };
+      return { cleared: {}, best: {}, shard: {}, par: {}, settings: {}, runs: {}, bestRevisions: {}, playtest: {} };
     }
   }
   _save() {
@@ -19,20 +19,21 @@ export class Save {
   }
   isCleared(id) { return !!this.data.cleared[id]; }
   setCleared(id) { this.data.cleared[id] = true; this._save(); }
-  getBest(id) { return this.data.best[id] || null; }
-  setBest(id, time) {
-    const cur = this.data.best[id];
+  getBest(id, revision = 1) { return (this.data.bestRevisions[id] || 1) === revision ? this.data.best[id] || null : null; }
+  setBest(id, time, revision = 1) {
+    const cur = this.getBest(id, revision);
     if (cur == null || time < cur) {
       this.data.best[id] = time;
+      this.data.bestRevisions[id] = revision;
       this._save();
     }
   }
-  getRun(id) {
+  getRun(id, revision = 1) {
     const run = this.data.runs[id];
-    return run && Number.isFinite(run.flips) && Array.isArray(run.samples) ? run : null;
+    return run && (run.revision || 1) === revision && Number.isFinite(run.flips) && Array.isArray(run.samples) ? run : null;
   }
-  setRun(id, flips, samples, time, shard = false) {
-    const previous = this.getRun(id);
+  setRun(id, flips, samples, time, shard = false, revision = 1) {
+    const previous = this.getRun(id, revision);
     // Prefer a complete shard route, then fewer flips, then faster time.
     if (previous) {
       const previousShard = !!previous.shard;
@@ -40,9 +41,26 @@ export class Save {
       if (previousShard === shard &&
           (previous.flips < flips || (previous.flips === flips && previous.time <= time))) return;
     }
-    this.data.runs[id] = { flips, time, shard, samples: samples.map(sample => [...sample]) };
+    this.data.runs[id] = { flips, time, shard, revision, samples: samples.map(sample => [...sample]) };
     this._save();
   }
+  playtest(id, revision = 1) {
+    const key = id + "@" + revision;
+    return this.data.playtest[key] || (this.data.playtest[key] = {
+      attempts: 0, restarts: 0, deaths: 0, undos: 0, hints: 0, clears: 0,
+      seconds: 0, hotspots: {},
+    });
+  }
+  recordPlaytest(id, revision, event, detail) {
+    const stats = this.playtest(id, revision);
+    stats[event]++;
+    if (event === "deaths" && detail) {
+      const spot = detail.cause + " at " + Math.floor(detail.x / 32) + "," + Math.floor(detail.y / 32);
+      stats.hotspots[spot] = (stats.hotspots[spot] || 0) + 1;
+    }
+    this._save();
+  }
+  flush() { this._save(); }
   // Medals are earned independently and never lost.
   setMedals(id, { shard, par }) {
     if (shard) this.data.shard[id] = true;

@@ -4,6 +4,7 @@
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
 import { HINTS } from "./hints.js";
+import { unlockedLevels } from "./progression.js";
 import {
   loadFont, Text, Panel, Icon, Button, Slider, ICON, word3D, star3D, neonMaterials, clock, damp, sat, easeOut, easeBack,
   CYAN, MAGENTA, GOLD, RED, INK, DIM,
@@ -246,9 +247,10 @@ export class UI {
   }
   _refreshLevels() {
     const sv = this.save;
-    let prevCleared = true, next = null;
+    const available = unlockedLevels(this.levels, sv);
+    let next = null;
     for (const r of this.worldRows) for (const c of r.cells) {
-      const id = c.def.id, cleared = sv.isCleared(id), unlocked = prevCleared || cleared;
+      const id = c.def.id, cleared = sv.isCleared(id), unlocked = available.has(id);
       const shard = !!sv.data.shard[id], par = !!sv.data.par[id];
       c.enabled = unlocked;
       c.label.dim = unlocked ? 1 : 0; c.stars.dim = unlocked ? 1 : 0; c.lock.dim = unlocked ? 0 : 1;
@@ -259,7 +261,6 @@ export class UI {
       c.label.setColor(all ? GOLD : INK, 1.25);
       c.panel.pulse = 0;
       if (unlocked && !cleared && !next) next = c;
-      prevCleared = cleared;
     }
     if (next) next.panel.pulse = 1;
     this.nextCell = next;
@@ -268,10 +269,10 @@ export class UI {
   }
   _levelInfo(cell) {
     this._infoCell = cell;
-    if (!cell) { this.lvInfo.set("Clear a lab to unlock the next one."); return; }
+    if (!cell) { this.lvInfo.set("Choose an open lab. Later groups open after two clears."); return; }
     const d = cell.def;
     if (!cell.enabled) { this.lvInfo.set(`${d.name.toUpperCase()}  ·  locked`); return; }
-    const best = this.save.getBest(d.id);
+    const best = this.save.getBest(d.id, d.revision || 1);
     this.lvInfo.set(`${d.name.toUpperCase()}    par ^${d.par}^${best != null ? `    best ^${best.toFixed(2)}s^` : ""}`);
   }
 
@@ -362,10 +363,11 @@ export class UI {
       this.save.setSetting("ghost", !this.save.setting("ghost", false));
       this.btnPGhost.label.set(this.save.setting("ghost", false) ? "GHOST ON" : "GHOST OFF");
     }, 0.28);
+    this.btnPStats = small("PLAYTEST STATS", () => this.showPlaytest(), 0.32);
     this.pauseHint = s.add(new Text(f, { size: 0.28, color: INK, maxWidth: 10 }), 0.1);
   }
   _layoutPause(vw, portrait) {
-    const sm = [this.btnPUndo, this.btnPHint, this.btnPGhost, this.btnPRestart, this.btnPSettings, this.btnPLevels, this.btnPMenu];
+    const sm = [this.btnPUndo, this.btnPHint, this.btnPGhost, this.btnPRestart, this.btnPSettings, this.btnPLevels, this.btnPMenu, this.btnPStats];
     if (!portrait) {
       this.pauseTitle.userData.s = 1; place(this.pauseTitle, 0, 3.8); place(this.pauseName, 0, 2.65);
       place(this.btnResume, 0, 1.65); this.btnResume.resize(5.2, 1.1);
@@ -378,11 +380,18 @@ export class UI {
     this._layoutHint(portrait);
   }
 
+  showPlaytest() {
+    const g = this.game, stats = this.save.playtest(g.def.id, g.def.revision || 1);
+    const top = Object.entries(stats.hotspots).sort((a, b) => b[1] - a[1])[0];
+    this.pauseHintText = `LOCAL PLAYTEST   ${stats.attempts} attempts, ${stats.restarts} restarts, ${stats.deaths} deaths, ${stats.undos} undos, ${stats.hints} hints, ${stats.clears} clears, ${Math.round(stats.seconds)}s active.${top ? " Most deaths: " + top[0] + " (" + top[1] + ")." : ""}`;
+    this._layoutPause(this.vw, this.portrait);
+  }
+
   _layoutHint(portrait) {
     this.pauseHint.maxWidth = portrait ? 7.2 : 11.8;
     this.pauseHint._str = null;
     this.pauseHint.set(this.pauseHintText || "");
-    place(this.pauseHint, 0, portrait ? -5.7 : -3.8);
+    place(this.pauseHint, 0, portrait ? -6.0 : -3.8);
   }
 
   showHint() {
@@ -392,6 +401,7 @@ export class UI {
     if (!hints) return;
     const step = Math.min(this.game.hintStep, hints.length - 1);
     this.pauseHintText = `HINT ${step + 1} / ${hints.length}   ${hints[step]}`;
+    this.game.recordPlaytest("hints");
     this.game.hintStep = Math.min(step + 1, hints.length - 1);
     this._layoutPause(this.vw, this.portrait);
   }
@@ -502,7 +512,7 @@ export class UI {
     const portrait = this.portrait = aspect < 1;
     const fit = {
       menu: portrait ? [8, 13.4] : [13.5, 10.2], levels: portrait ? [9.2, 17.6] : [15.6, 9.6], how: portrait ? [8.6, 16.6] : [14, 9.6], win: portrait ? [8.2, 14] : [13.6, 9.2],
-      pause: portrait ? [8.2, 17] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6],
+      pause: portrait ? [8.2, 18.6] : [13.5, 10], settings: portrait ? [8.6, 14.5] : [13.5, 9.6],
     };
     for (const [name, [dw, dh]] of Object.entries(fit)) {
       const s = this.screens[name];
@@ -658,7 +668,15 @@ export class UI {
     this.canvas.style.cursor = "";
   }
   _hud(on) { const h = this.screens.hud; if (on && !h.on) h.show(); else if (!on) h.hide(); }
-  _firstUncleared() { return this.levels.find((l) => !this.save.isCleared(l.id)) || null; }
+  _firstUncleared() {
+    const available = unlockedLevels(this.levels, this.save);
+    return this.levels.find(level => available.has(level.id) && !this.save.isCleared(level.id)) || null;
+  }
+  _nextAvailable(id) {
+    const available = unlockedLevels(this.levels, this.save);
+    const index = this.levels.findIndex(level => level.id === id);
+    return this.levels.slice(index + 1).find(level => available.has(level.id) && !this.save.isCleared(level.id)) || this._firstUncleared();
+  }
 
   // True while a level is in progress (playing, paused, or just cleared).
   get inLevel() {
@@ -666,6 +684,8 @@ export class UI {
     return (!n && this.screens.hud.on) || n === "pause" || n === "win" || (n === "settings" && this._settingsFrom === "pause");
   }
   _leaveLevel() {
+    this.save.flush();
+    this.game.tracking = false;
     this.game.paused = false;
     if (this.game.state === "play" || this.game.state === "dead") this.game.state = "menu";
   }
@@ -681,6 +701,7 @@ export class UI {
     this.btnPGhost.label.set(this.save.setting("ghost", false) ? "GHOST ON" : "GHOST OFF");
     this.pauseHintText = this.game.usedUndo ? "Practice run. Restart to earn the par star or a personal best." : "Undo restores your last flip. Hints reveal one step at a time.";
     this._layoutPause(this.vw, this.portrait);
+    this.save.flush();
     this.audio.pause(true);
   }
   resume() {
@@ -729,12 +750,13 @@ export class UI {
     this.hudName._str = null; this.hudName.set(this._nameStr);
     this.engine.input.setEnabled(true);
     this.game.load(def);
+    this.game.startTracking();
     this.pauseHintText = "";
     this._maybeShowIntro(def);
   }
   _replay() { this._set(null); this._hud(true); this.engine.input.setEnabled(true); this.game.restart(); }
   _next() {
-    const idx = this.levels.findIndex((l) => l.id === this.game.def.id), next = this.levels[idx + 1];
+    const next = this._nextAvailable(this.game.def.id);
     if (next) this.startLevel(next); else this.showLevels();
   }
   // Show the level's hint the first time it is entered this session.
@@ -751,7 +773,7 @@ export class UI {
     this._winTimer = setTimeout(() => {
       if (this.game.state !== "win") return;
       this._hud(false);
-      const best = this.save.getBest(info.id);
+      const best = this.save.getBest(info.id, this.game.def.revision || 1);
       const rows = [
         [true, "CLEARED", "lab complete"],
         [info.allShards, "SHARD", info.allShards ? "collected" : "missed"],
@@ -765,8 +787,8 @@ export class UI {
         w.sub.set(sub);
       });
       this.winStats.set(`TIME ^${info.time.toFixed(2)}s^      BEST ^${best != null ? best.toFixed(2) + "s" : "—"}^      FLIPS ^${info.flips}^`);
-      const last = this.levels[this.levels.length - 1].id === info.id;
-      const after = this.levels[this.levels.findIndex((l) => l.id === info.id) + 1];
+      const after = this._nextAvailable(info.id);
+      const last = !after;
       if (after) this.audio.preloadWorld(after.world);
       this.btnNext.label.set(last ? "ALL LABS" : "NEXT LAB");
       this._set("win");
@@ -866,8 +888,8 @@ export class UI {
       this.shardPop = Math.max(0, this.shardPop - dt * 2.5);
       this.hudShard.scale.setScalar(k * (1 + Math.sin(this.shardPop * Math.PI) * 0.9));
       this.hudShard.rotation.z = this.shardPop * 3;
-      const best = this.save.getBest(g.def.id);
-      const run = this.save.getRun(g.def.id);
+      const best = this.save.getBest(g.def.id, g.def.revision || 1);
+      const run = this.save.getRun(g.def.id, g.def.revision || 1);
       this.hudBest.set(run ? `${run.shard ? "SHARD BEST" : "CLEAR BEST"} ${run.flips}` : best != null ? `BEST ${best.toFixed(2)}s` : "");
       // level hint
       this.toastT += dt;

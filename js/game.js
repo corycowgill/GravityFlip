@@ -31,6 +31,7 @@ export class Game {
     this.fx = [];         // event queue for renderer / audio / haptics
     this.attempt = 0;
     this.onWin = null;
+    this.tracking = false;
     this.history = [];
     this.usedUndo = false;
     this.previewDir = null;
@@ -65,6 +66,7 @@ export class Game {
   load(def) {
     const sameLevel = this.def === def;
     this.def = def;
+    this.tracking = false;
     this.paused = false;
     this.attempt = sameLevel ? this.attempt + 1 : 0;
     this.level = new Level(def);
@@ -81,7 +83,7 @@ export class Game {
     this.previewDir = null;
     this.recording = [];
     if (!sameLevel) this.hintStep = 0;
-    this.ghost = this.save?.getRun?.(def.id) || null;
+    this.ghost = this.save?.getRun?.(def.id, def.revision || 1) || null;
     this.flips = 0;
     this.shards = 0;
     this.shardsTotal = this.level.shardsTotal;
@@ -117,8 +119,22 @@ export class Game {
     this._emit("load", { restart: sameLevel });
   }
 
-  restart() {
-    if (this.def) this.load(this.def);
+  startTracking() {
+    if (!this.save || this.tracking) return;
+    this.tracking = true;
+    this.recordPlaytest("attempts");
+  }
+
+  recordPlaytest(event, detail) {
+    if (this.tracking) this.save?.recordPlaytest?.(this.def.id, this.def.revision || 1, event, detail);
+  }
+
+  restart(reason = "restart") {
+    if (!this.def) return;
+    const tracked = this.tracking;
+    if (reason === "restart") this.recordPlaytest("restarts");
+    this.load(this.def);
+    if (tracked) this.startTracking();
   }
 
   flip(dir) {
@@ -141,6 +157,7 @@ export class Game {
     this.elapsed = elapsed;
     this.recording.length = previous.samples;
     this.usedUndo = true;
+    this.recordPlaytest("undos");
     this.previewDir = null;
     this.player.px = this.player.x;
     this.player.py = this.player.y;
@@ -189,6 +206,7 @@ export class Game {
     p.alive = false;
     this.state = "dead";
     this.deathT = 0;
+    this.recordPlaytest("deaths", { x: p.x + p.w / 2, y: p.y + p.h / 2, cause });
     this._emit("die", { x: p.x + p.w / 2, y: p.y + p.h / 2, vx: p.vx, vy: p.vy, cause });
   }
 
@@ -196,14 +214,15 @@ export class Game {
     if (this.state !== "play") return;
     this.state = "win";
     this.winT = 0;
+    this.recordPlaytest("clears");
     const p = this.player;
     const allShards = this.shards >= this.shardsTotal;
     const underPar = allShards && !this.usedUndo && this.def.par != null && this.flips <= this.def.par;
     if (this.save) {
       this.save.setCleared(this.def.id);
       if (!this.usedUndo) {
-        this.save.setBest(this.def.id, this.elapsed);
-        this.save.setRun?.(this.def.id, this.flips, this.recording, this.elapsed, allShards);
+        this.save.setBest(this.def.id, this.elapsed, this.def.revision || 1);
+        this.save.setRun?.(this.def.id, this.flips, this.recording, this.elapsed, allShards, this.def.revision || 1);
       }
       if (this.save.setMedals) this.save.setMedals(this.def.id, { shard: allShards, par: underPar });
     }
@@ -257,6 +276,7 @@ export class Game {
 
     if (this.state === "play") {
       this.elapsed += dtRaw;
+      if (this.tracking) this.save.playtest(this.def.id, this.def.revision || 1).seconds += dtRaw;
       if (this.input && this.recording.length < 3000 &&
           (!this.recording.length || this.elapsed - this.recording.at(-1)[0] >= 0.1)) {
         this.recording.push([this.elapsed, p.x, p.y, p.visualRot]);
@@ -289,7 +309,7 @@ export class Game {
       if (!p.alive && this.state === "play") this._killPlayer("spike");
     } else if (this.state === "dead") {
       this.deathT += dtRaw;
-      if (this.deathT > (this.history.length ? 2.5 : DEATH_RESTART)) this.restart();
+      if (this.deathT > (this.history.length ? 2.5 : DEATH_RESTART)) this.restart("death");
     } else if (this.state === "win") {
       this.winT += dtRaw;
     }
