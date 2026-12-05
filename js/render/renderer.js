@@ -24,7 +24,7 @@ import { LevelView, PALETTES, wx, wy, FRONT } from "./levelview.js";
 import { TILE, COLS, ROWS, T, isSolid } from "../tiles.js";
 
 const FOV = 34;
-const BLOOM = 0.36;
+const BLOOM = 0.22;
 const CYAN = 0x5cf2ff, MAGENTA = 0xff5cf2, RED = 0xff5c6b, GOLD = 0xffd35c, GREEN = 0xa3ff5c, WHITE = 0xffffff;
 const CONFETTI = [0xff5c6b, 0xffd35c, 0x5cf2ff, 0xa3ff5c, 0xff5cf2, 0xffffff];
 const _v = new THREE.Vector3();
@@ -147,7 +147,7 @@ export class Renderer3D {
     this.uiPass.clear = false; this.uiPass.clearDepth = true; this.uiPass.enabled = false;
     this.composer.addPass(this.uiPass);
     this.composer.addPass(new ShaderPass(SanitizeShader));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), BLOOM, 0.42, 1.0);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), BLOOM, 0.22, 1.15);
     this.composer.addPass(this.bloom);
     this.final = new ShaderPass(FinalShader);
     this.composer.addPass(this.final);
@@ -726,7 +726,7 @@ export class Renderer3D {
       r.age += dtR * 1.5;
       u.uRipples.value[i].set(r.x, r.y, r.age, r.age < 0.8 ? r.strength : 0);
     }
-    this.bloom.strength = BLOOM + this.aberration * 0.2 + this.slow * 0.15;
+    this.bloom.strength = BLOOM + this.aberration * 0.1 + this.slow * 0.08;
 
     if (this.ui) this.ui.update(dtR);
     if (draw) this.composer.render(dtR);

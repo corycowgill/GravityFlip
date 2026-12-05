@@ -234,8 +234,8 @@ export class Panel extends THREE.Mesh {
       vertexShader: PANEL_VS, fragmentShader: PANEL_FS,
       uniforms: {
         uSize: { value: new THREE.Vector2(w, h) }, uPad: { value: 0.3 }, uCut: { value: o.cut ?? Math.min(w, h) * 0.24 },
-        uBorder: { value: o.border ?? 0.028 }, uEdge: { value: col(o.edge ?? CYAN, o.boost ?? 1.5) }, uFill: { value: col(o.fill ?? NAVY) },
-        uFillA: { value: o.fillA ?? 0.72 }, uGlow: { value: o.glow ?? 0.5 }, uStyle: { value: o.primary ? 1 : 0 }, uPulse: { value: 0 },
+        uBorder: { value: o.border ?? 0.028 }, uEdge: { value: col(o.edge ?? CYAN, o.boost ?? 1.25) }, uFill: { value: col(o.fill ?? NAVY) },
+        uFillA: { value: o.fillA ?? 0.72 }, uGlow: { value: o.glow ?? 0.28 }, uStyle: { value: o.primary ? 1 : 0 }, uPulse: { value: 0 },
         uAlpha: { value: 1 }, uTime: clock, uHover: { value: 0 },
       },
     })));
@@ -247,7 +247,7 @@ export class Panel extends THREE.Mesh {
   get alpha() { return this._a; }
   set alpha(v) { this._a = v; this.material.uniforms.uAlpha.value = v; this.visible = v > 0.003; }
   resize(w, h) { this.w = w; this.h = h; this.material.uniforms.uSize.value.set(w, h); }
-  setEdge(hex, boost = 1.5) { this.material.uniforms.uEdge.value.set(hex).multiplyScalar(boost); }
+  setEdge(hex, boost = 1.25) { this.material.uniforms.uEdge.value.set(hex).multiplyScalar(boost); }
   set hover(v) { this.material.uniforms.uHover.value = v; }
   set pulse(v) { this.material.uniforms.uPulse.value = v; }
 }
@@ -375,7 +375,7 @@ export class Button extends THREE.Group {
     this.inner.add(this.panel);
     this.parts = [this.panel];
     if (o.label != null) {
-      this.label = new Text(font, { face: o.face || "display", size: o.size ?? this.h * 0.3, text: o.label, color: o.color ?? INK, boost: o.textBoost ?? 1.25, track: o.track ?? 0.06, mono: o.mono });
+      this.label = new Text(font, { face: o.face || "display", size: o.size ?? this.h * 0.3, text: o.label, color: o.color ?? INK, boost: o.textBoost ?? 1.1, track: o.track ?? 0.06, mono: o.mono });
       this.label.position.set(o.labelX ?? 0, o.labelY ?? 0, 0.02);
       this.inner.add(this.label); this.parts.push(this.label);
     }
@@ -535,7 +535,7 @@ export function word3D(font, str, o = {}) {
 // Face + glowing rim materials for word3D / star3D.
 export function neonMaterials(hex, o = {}) {
   const face = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hex).multiplyScalar(o.face ?? 0.1), metalness: 0.85, roughness: 0.3,
+    color: new THREE.Color(hex).multiplyScalar(o.face ?? 0.1), metalness: 0.55, roughness: 0.52,
     emissive: new THREE.Color(hex), emissiveIntensity: o.faceGlow ?? 0.05,
   });
   const rim = new THREE.MeshStandardMaterial({

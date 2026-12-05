@@ -156,7 +156,7 @@ export class UI {
     const t = this.title = new THREE.Group();
     this.wGrav = word3D(f, "GRAVITY", { size: 1.5, depth: 0.34, materials: neonMaterials(CYAN) });
     this.wFlip = word3D(f, "FLIP", { size: 1.5, depth: 0.34, materials: neonMaterials(MAGENTA) });
-    this.wLab = word3D(f, "LAB", { size: 1.5, depth: 0.34, materials: neonMaterials(0xdfe9ff, { rim: 1.3 }) });
+    this.wLab = word3D(f, "LAB", { size: 1.5, depth: 0.34, materials: neonMaterials(0xdfe9ff, { rim: 1.05 }) });
     const gap = 0.6, total = this.wFlip.w + gap + this.wLab.w;
     this.wGrav.position.y = 0.78;
     this.wFlip.position.set(-total / 2 + this.wFlip.w / 2, -0.78, 0);
@@ -171,7 +171,7 @@ export class UI {
     this.menuStars.add(this.menuStarIcon, this.menuStarText);
     Object.defineProperty(this.menuStars, "alpha", { set: (v) => { this.menuStarIcon.alpha = v; this.menuStarText.alpha = v; } });
     s.add(this.menuStars, 0.24);
-    this.btnPlay = s.add(new Button(f, { w: 5.2, h: 1.15, label: "PLAY", size: 0.5, primary: true, track: 0.3, textBoost: 1.6, onClick: () => this.startLevel(this._firstUncleared() || this.levels[0]) }), 0.28, "flip");
+    this.btnPlay = s.add(new Button(f, { w: 5.2, h: 1.15, label: "PLAY", size: 0.5, primary: true, track: 0.3, textBoost: 1.2, onClick: () => this.startLevel(this._firstUncleared() || this.levels[0]) }), 0.28, "flip");
     this.btnLevels = s.add(new Button(f, { w: 3.4, h: 0.9, label: "LEVELS", size: 0.25, edge: MAGENTA, onClick: () => this.showLevels() }), 0.36, "flip");
     this.btnHow = s.add(new Button(f, { w: 3.4, h: 0.9, label: "HOW TO PLAY", size: 0.25, edge: MAGENTA, onClick: () => this.showHow() }), 0.42, "flip");
     this.btnSettings = s.add(new Button(f, { w: 3.4, h: 0.9, label: "SETTINGS", size: 0.25, edge: MAGENTA, onClick: () => this.showSettings() }), 0.48, "flip");
@@ -393,7 +393,7 @@ export class UI {
     const s = this.screens.pause = new Screen("pause", { dim: 0.84, back: () => this.resume(), layout: (vw, p) => this._layoutPause(vw, p) });
     this.pauseTitle = s.add(word3D(f, "PAUSED", { size: 1.15, depth: 0.28, materials: neonMaterials(CYAN) }), 0, "pop");
     this.pauseName = s.add(new Text(f, { face: "display", size: 0.26, color: INK, accent: CYAN, boost: 1.15, track: 0.08 }), 0.1);
-    this.btnResume = s.add(new Button(f, { w: 5.2, h: 1.1, label: "RESUME", size: 0.42, primary: true, track: 0.24, textBoost: 1.6, onClick: () => this.resume() }), 0.14, "flip");
+    this.btnResume = s.add(new Button(f, { w: 5.2, h: 1.1, label: "RESUME", size: 0.42, primary: true, track: 0.24, textBoost: 1.2, onClick: () => this.resume() }), 0.14, "flip");
     const small = (label, onClick, delay) => s.add(new Button(f, { w: 3.4, h: 0.9, label, size: 0.25, edge: MAGENTA, onClick }), delay, "flip");
     this.btnPRestart = small("RESTART", () => this._replay(), 0.2);
     this.btnPSettings = small("SETTINGS", () => this.showSettings(), 0.24);
