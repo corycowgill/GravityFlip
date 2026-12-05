@@ -72,6 +72,19 @@ predictions, and solver runs do not contribute.
 | `scripts/shard-map.mjs`, `scripts/trace.mjs` | Level-design helpers: flips needed to reach each cell, and a step-by-step trace of an input sequence. |
 | `vendor/three/` | three.js r187 (MIT), vendored so the game runs offline. |
 
+## Rendering performance
+
+HDR rendering starts within a 1.6-million-pixel desktop budget or a
+700,000-pixel mobile budget. Sustained slow frames lower resolution, and ten
+seconds of stable fast frames allow gradual recovery. Shadow maps and desktop
+multisampling use smaller buffers. Conveyor surfaces share instanced batches,
+static scenery has culling bounds, and inactive effects skip drawing. Preview
+and machinery overlays reuse their geometry and temporary data.
+
+The backtick overlay reports frame rate, complete-frame draw calls, triangles,
+and the current resolution scale. Compare the same room and viewport when
+profiling. Actual frame rates depend on the browser, GPU, and device.
+
 ## Rebuilding the art
 
 ```sh

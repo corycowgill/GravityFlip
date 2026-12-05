@@ -56,9 +56,10 @@ export class Renderer3D {
     this.camCenter = new THREE.Vector3();
     this.spawnT = 1; this.winT = 0; this.dead = false;
     this.blinkT = 2; this.look = new THREE.Vector2();
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    this._slowFrames = 0; this._fastFrames = 0;
     this.lowPower = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
+    this.pixelRatio = this._maxPixelRatio();
+    this._slowFrames = 0; this._fastFrames = 0;
+    this._qualityCooldown = 0;
     this.onFx = null;       // (event) => void, for audio / haptics
   }
 
@@ -68,6 +69,7 @@ export class Renderer3D {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" });
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
+    r.info.autoReset = false;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
 
@@ -88,7 +90,7 @@ export class Renderer3D {
     this.key.castShadow = true;
     const sc = this.key.shadow.camera;
     sc.left = -21; sc.right = 21; sc.top = 14; sc.bottom = -14; sc.near = 4; sc.far = 50;
-    this.key.shadow.mapSize.set(this.lowPower ? 1024 : 2048, this.lowPower ? 1024 : 2048);
+    this.key.shadow.mapSize.set(this.lowPower ? 512 : 1024, this.lowPower ? 512 : 1024);
     this.key.shadow.bias = -0.0006; this.key.shadow.normalBias = 0.03;
     this.fillA = new THREE.PointLight(CYAN, 26, 40, 1.6); this.fillA.position.set(-13, 6, 5);
     this.fillB = new THREE.PointLight(MAGENTA, 26, 40, 1.6); this.fillB.position.set(13, -6, 5);
@@ -138,7 +140,7 @@ export class Renderer3D {
   _initPost() {
     const r = this.renderer;
     const size = r.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.lowPower ? 0 : 4 });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.lowPower ? 0 : 2 });
     this.composer = new EffectComposer(r, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.uiPass = new RenderPass(new THREE.Scene(), this.camera);
@@ -166,14 +168,14 @@ export class Renderer3D {
     g.add(a.instanced("bg_panel", panels, { shadow: false, materialOverride: (m) => { const c = m.clone(); c.envMapIntensity = 0.15; this.bgMats.push(c); return c; } }));
     // The gravity gyroscope: three nested rings that swing to the new "down".
     this.gyro = ["bg_ring_a", "bg_ring_b", "bg_ring_c"].map((n, i) => {
-      const ring = a.make(n, { shadow: true });
+      const ring = a.make(n, { shadow: false });
       ring.position.set(0, 0, -2.5 + i * 0.22);
       g.add(ring);
       return ring;
     });
     const pipes = [];
     for (const [x, y] of [[-10, 6.2], [-6, 6.2], [8, -5.6], [12, -5.6], [-12, -3.2], [10, 3.4], [14, 3.4]]) pipes.push(m4(x, y, -2.75));
-    g.add(a.instanced("bg_pipe", pipes, { shadow: true }));
+    g.add(a.instanced("bg_pipe", pipes, { shadow: false }));
     const girders = [m4(-9, 0.6, -2.8), m4(9, -1.4, -2.8), m4(0, 7.4, -2.8), m4(0, -7.4, -2.8)];
     g.add(a.instanced("bg_girder", girders, { shadow: true }));
     this.scene.add(g);
@@ -234,7 +236,10 @@ export class Renderer3D {
   resize() {
     if (!this.renderer) return;
     const w = Math.max(1, this.canvas.clientWidth), h = Math.max(1, this.canvas.clientHeight);
+    const changed = this.w !== w || this.h !== h;
     this.w = w; this.h = h;
+    this.pixelRatio = Math.min(this.pixelRatio, this._maxPixelRatio());
+    if (changed) { this._slowFrames = 0; this._fastFrames = 0; this._qualityCooldown = 1; }
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(this.pixelRatio);
@@ -255,18 +260,32 @@ export class Renderer3D {
     if (this.ui) this.ui.resize(w, h);
   }
 
-  // Drop resolution if the device can't hold frame rate; creep back up if it can.
+  _maxPixelRatio() {
+    const pixels = Math.max(1, this.canvas.clientWidth * this.canvas.clientHeight);
+    const budget = this.lowPower ? 700000 : 1600000;
+    return Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2, Math.sqrt(budget / pixels));
+  }
+
+  // Sustained slow frames reduce resolution. Recovery needs ten stable seconds.
   _adaptQuality(dt) {
-    // Resizing reallocates every render target, so do it rarely: step down
-    // when frames are slow, step back up at most once, and never return to a
-    // resolution that already proved too heavy.
-    if (dt > 1 / 40) { this._slowFrames++; this._fastFrames = 0; } else if (dt < 1 / 55) { this._fastFrames++; this._slowFrames = Math.max(0, this._slowFrames - 1); }
-    const top = Math.min(window.devicePixelRatio || 1, 2, this._ratioCeiling || 2);
-    if (this._slowFrames > 45 && this.pixelRatio > 0.75) {
-      this._ratioCeiling = this.pixelRatio - 0.25;
-      this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.25); this._slowFrames = 0; this.resize();
-    } else if (this._fastFrames > 900 && this.pixelRatio < top) {
-      this.pixelRatio = Math.min(top, this.pixelRatio + 0.25); this._fastFrames = 0; this.resize();
+    this._qualityCooldown = Math.max(0, this._qualityCooldown - dt);
+    if (dt > 1 / 50) {
+      this._slowFrames += Math.min(4, dt * 60);
+      this._fastFrames = 0;
+    } else if (dt < 1 / 58) {
+      this._fastFrames++;
+      this._slowFrames = Math.max(0, this._slowFrames - 1);
+    }
+    if (this._qualityCooldown > 0) return;
+    const top = this._maxPixelRatio(), floor = Math.min(0.65, top * 0.65);
+    if (this._slowFrames > 30 && this.pixelRatio > floor + 0.01) {
+      this.pixelRatio = Math.max(floor, this.pixelRatio * 0.85);
+      this._slowFrames = 0; this._fastFrames = 0; this._qualityCooldown = 2;
+      this.resize();
+    } else if (this._fastFrames > 600 && this.pixelRatio < top - 0.01) {
+      this.pixelRatio = Math.min(top, this.pixelRatio + 0.1);
+      this._fastFrames = 0; this._qualityCooldown = 5;
+      this.resize();
     }
   }
 
@@ -443,6 +462,7 @@ export class Renderer3D {
 
   // ------------------------------------------------------------ per-frame
   frame(game, alpha, dtReal, draw = true) {
+    if (draw && this.renderer) this.renderer.info.reset();
     if (!this.ready || !game.level) {
       // still loading: only the interface has anything to show
       if (this.glReady && draw) { if (this.ui) this.ui.update(Math.min(dtReal, 0.05)); this.composer.render(dtReal); }

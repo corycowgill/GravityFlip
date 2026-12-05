@@ -61,7 +61,8 @@ export class Assets {
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = shadow && !mat.transparent;
       im.receiveShadow = receive;
-      im.frustumCulled = false;
+      im.computeBoundingSphere();
+      im.frustumCulled = true;
       g.add(im);
     }
     return g;

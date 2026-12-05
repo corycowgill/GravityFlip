@@ -9,6 +9,7 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _v = new THREE.Vector3();
 const _s = new THREE.Vector3();
+const PARTICLE_STREAMS = [["position", 3], ["misc", 4]];
 export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 export const randSign = () => (Math.random() < 0.5 ? -1 : 1);
 
@@ -26,6 +27,7 @@ export class Particles {
     this.grav = new Float32Array(max);       // how strongly world gravity pulls it
     this.size = new Float32Array(max);
     this.cursor = 0;
+    this.colorsDirty = false;
     this.gravity = new THREE.Vector2(0, -1);
 
     const g = new THREE.BufferGeometry();
@@ -85,6 +87,7 @@ export class Particles {
     _c.set(color);
     this.col[i3] = _c.r; this.col[i3 + 1] = _c.g; this.col[i3 + 2] = _c.b;
     this.misc[i4] = size; this.misc[i4 + 1] = 0; this.misc[i4 + 2] = kind; this.misc[i4 + 3] = Math.random();
+    this.colorsDirty = true;
     this.age[i] = 0; this.life[i] = life; this.drag[i] = drag; this.grav[i] = grav; this.size[i] = size;
   }
 
@@ -114,11 +117,13 @@ export class Particles {
   update(dt, time) {
     const { pos, vel, misc, age, life, drag, grav, max } = this;
     const gx = this.gravity.x * 26, gy = this.gravity.y * 26;
+    let lastAlive = -1;
     for (let i = 0; i < max; i++) {
       if (age[i] >= life[i]) continue;
       age[i] += dt;
       const i3 = i * 3;
       if (age[i] >= life[i]) { misc[i * 4 + 1] = 1; continue; }
+      lastAlive = i;
       const k = Math.max(0, 1 - drag[i] * dt);
       vel[i3] = (vel[i3] + gx * grav[i] * dt) * k;
       vel[i3 + 1] = (vel[i3 + 1] + gy * grav[i] * dt) * k;
@@ -127,13 +132,30 @@ export class Particles {
       misc[i * 4 + 1] = age[i] / life[i];
     }
     const g = this.points.geometry;
-    g.attributes.position.needsUpdate = true;
-    g.attributes.color.needsUpdate = true;
-    g.attributes.misc.needsUpdate = true;
+    const count = lastAlive + 1;
+    g.setDrawRange(0, count);
+    this.points.visible = count > 0;
+    for (const [name, width] of PARTICLE_STREAMS) {
+      const attribute = g.attributes[name];
+      attribute.clearUpdateRanges();
+      if (count) attribute.addUpdateRange(0, count * width);
+      attribute.needsUpdate = true;
+    }
+    if (this.colorsDirty) {
+      g.attributes.color.clearUpdateRanges();
+      if (count) g.attributes.color.addUpdateRange(0, count * 3);
+      g.attributes.color.needsUpdate = true;
+      this.colorsDirty = false;
+    }
     this.material.uniforms.uTime.value = time;
   }
 
-  clear() { this.life.fill(0); this.age.fill(0); for (let i = 0; i < this.max; i++) this.misc[i * 4 + 1] = 1; }
+  clear() {
+    this.life.fill(0); this.age.fill(0);
+    for (let i = 0; i < this.max; i++) this.misc[i * 4 + 1] = 1;
+    this.points.geometry.setDrawRange(0, 0);
+    this.points.visible = false;
+  }
 }
 
 // ---------------------------------------------------------------- debris
@@ -147,10 +169,12 @@ export class Debris {
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       im.frustumCulled = false;
       im.castShadow = true;
-      im.count = max;
+      im.count = 0;
+      im.visible = false;
       for (let i = 0; i < max; i++) { im.setMatrixAt(i, _m.makeScale(0, 0, 0)); im.setColorAt(i, _c.set(0xffffff)); }
       return im;
     });
+    this.counts = new Uint16Array(this.sets.length);
     this.group = new THREE.Group();
     this.sets.forEach(s => this.group.add(s));
     this.items = Array.from({ length: max }, () => ({
@@ -179,6 +203,7 @@ export class Debris {
 
   update(dt) {
     const G = 34;
+    this.counts.fill(0);
     for (let i = 0; i < this.max; i++) {
       const d = this.items[i];
       if (!d.alive) continue;
@@ -202,8 +227,16 @@ export class Debris {
       _q.setFromEuler(_e.set(d.rx, d.ry, d.rz));
       _m.compose(_v.set(d.x, d.y, d.z), _q, _s.set(d.sx * fade, d.sy * fade, d.sz * fade));
       this.sets[d.set].setMatrixAt(i, _m);
+      this.counts[d.set] = i + 1;
     }
-    for (const s of this.sets) s.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < this.sets.length; i++) {
+      const mesh = this.sets[i], count = this.counts[i];
+      mesh.count = count;
+      mesh.visible = count > 0;
+      mesh.instanceMatrix.clearUpdateRanges();
+      if (count) mesh.instanceMatrix.addUpdateRange(0, count * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   clear() {
@@ -211,7 +244,7 @@ export class Debris {
       this.items[i].alive = false;
       for (const s of this.sets) s.setMatrixAt(i, _m.makeScale(0, 0, 0));
     }
-    for (const s of this.sets) s.instanceMatrix.needsUpdate = true;
+    for (const s of this.sets) { s.count = 0; s.visible = false; s.instanceMatrix.needsUpdate = true; }
   }
 }
 

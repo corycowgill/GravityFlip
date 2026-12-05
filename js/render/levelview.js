@@ -29,7 +29,16 @@ const mat4 = (x, y, z = 0, rotZ = 0, sx = 1, sy = 1, sz = 1) =>
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 
 // ---- shared shader materials -------------------------------------------------
-const UV_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const UV_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    vec4 p = vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+      p = instanceMatrix * p;
+    #endif
+    gl_Position = projectionMatrix * modelViewMatrix * p;
+  }`;
 
 function gridMaterial(pal) {
   return new THREE.ShaderMaterial({
@@ -216,6 +225,8 @@ export class LevelView {
       for (let gx = -MARGIN; gx < COLS + MARGIN; gx++) {
         const inside = gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS;
         if (inside && tile(gx, gy) !== T.SOLID) continue;
+        // Keep every playable wall. Distant exterior plating is decorative.
+        if (!inside && dist[(gy + MARGIN) * W + gx + MARGIN] > 4) continue;
         const x = cellX(gx), y = cellY(gy);
         // Blocks next to open space are pushed slightly in and out for relief.
         let exposed = false;
@@ -263,7 +274,8 @@ export class LevelView {
     if (rims.length) {
       const im = new THREE.InstancedMesh(rimGeo, this.rimMat, rims.length);
       rims.forEach((m, i) => im.setMatrixAt(i, m));
-      im.frustumCulled = false;
+      im.computeBoundingSphere();
+      im.frustumCulled = true;
       this.group.add(im);
     }
 
@@ -338,10 +350,17 @@ export class LevelView {
     const mat = this._timed(beltMaterial(sign));
     const top = this._track(new THREE.PlaneGeometry(1, 1.0)); top.rotateX(-Math.PI / 2);
     const front = this._track(new THREE.PlaneGeometry(1, 0.16));
-    for (const [x, y] of cells) {
-      const a = new THREE.Mesh(top, mat); a.position.set(x, y + 0.505, 0); a.renderOrder = 6;
-      const b = new THREE.Mesh(front, mat); b.position.set(x, y + 0.2, FRONT + 0.03); b.renderOrder = 6;
-      this.group.add(a, b);
+    const a = new THREE.InstancedMesh(top, mat, cells.length);
+    const b = new THREE.InstancedMesh(front, mat, cells.length);
+    cells.forEach(([x, y], i) => {
+      a.setMatrixAt(i, mat4(x, y + 0.505, 0));
+      b.setMatrixAt(i, mat4(x, y + 0.2, FRONT + 0.03));
+    });
+    for (const mesh of [a, b]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.renderOrder = 6;
+      this.group.add(mesh);
     }
   }
 
