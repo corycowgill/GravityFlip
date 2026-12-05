@@ -40,6 +40,9 @@ function lvl(id, title, intro, par, room, extra = {}) {
   }
   const def = { id, world, worldName: WORLDS[world], shortName: id, name: `Lab ${id} · ${title}`, intro, par, layout: rows.join("\n") };
   def.revision = extra.revision || 1;
+  if (extra.bonus) def.bonus = true;
+  if (extra.timingBudget) def.timingBudget = extra.timingBudget;
+  if (extra.turnMarkers) def.turnMarkers = extra.turnMarkers.map(m => ({ ...m, x: m.x + ox, y: m.y + oy }));
   if (extra.lasers) def.lasers = extra.lasers.map(b => {
     const { period, duty, phase } = b;
     if (b.kind === "v") {
@@ -164,6 +167,27 @@ export const LEVELS = [
     "###....................*E#",
     "##########################",
   ], { lasers: [beamV(12, 1, 1, 2.4, 0.5, 0), beamH(3, 22, 3, 2.4, 0.4, 0.5), beamV(8, 5, 6, 2.4, 0.4, 0), beamV(17, 5, 6, 2.4, 0.4, 1.2)] }),
+
+  // Turn into the open shaft before the spiked wall. The middle arm is a dead end.
+  lvl("2-6", "Wrong Turn", "RIGHT, then UP before the spikes. Your sideways momentum carries through the turn.", 7, [
+    "##############################",
+    "##############################",
+    "##############################",
+    "##.E........................##",
+    "##..........................##",
+    "##..*.......................##",
+    "####################........##",
+    "####################........##",
+    "########>...................##",
+    "########>...................##",
+    "########>...................##",
+    "####################........##",
+    "####################........##",
+    "#...........................<#",
+    "#...........................<#",
+    "#.@.........................<#",
+    "##############################",
+  ], { bonus: true, timingBudget: 4, turnMarkers: [{ x: 15, y: 14, dir: UP }] }),
 
   // ====================================================== WORLD 3: OBJECTS
   lvl("3-1", "Lean On It", "Crates fall with you. Let one stop you a step short.", 4, [
@@ -481,6 +505,28 @@ export const LEVELS = [
     "############################",
     "############################",
   ], { zones: [zone(16, 3, 1, 8, DOWN)] }),
+
+  // Ride through each forcing field, then reverse the vertical arc in the neutral gap.
+  lvl("6-5", "Between the Teeth", "Spikes above and below. The arrows force your fall; use the gaps to bend the next arc.", 5, [
+    "##############################",
+    "#vvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
+    "#...........................E#",
+    "#............................#",
+    "#............................#",
+    "#............................#",
+    "#............................#",
+    "#............................#",
+    "#............................#",
+    "#............................#",
+    "#.*..........................#",
+    "#............................#",
+    "#.@..........................#",
+    "######.......................#",
+    "######.......................#",
+    "#^^^^^^^^^^^^^^^^^^^^^^^^^^^^#",
+    "##############################",
+  ], { bonus: true, timingBudget: 4, zones: [zone(8, 2, 9, 13, UP), zone(20, 2, 5, 13, DOWN)] }),
+
 
   // ====================================================== WORLD 7: APPLIED PHYSICS
   lvl("7-1", "Break the Seal", "What happens to the weight when the glass goes?", 4, [

@@ -15,7 +15,9 @@ export function unlockedLevels(levels, save) {
     for (const group of groups) {
       if (open) for (const level of group) unlocked.add(level.id);
       const cleared = group.filter(level => save.isCleared(level.id)).length;
-      open = open && cleared >= Math.min(2, group.length);
+      // Supplemental labs preserve the clear threshold of the original group.
+      const required = Math.min(2, group.filter(level => !level.bonus).length);
+      open = open && cleared >= required;
     }
   }
   return unlocked;

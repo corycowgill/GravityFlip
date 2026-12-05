@@ -184,5 +184,15 @@ export const HINTS = {
     "The glass needs speed. The shield needs a home.",
     "The downward field parks the crate on its plate and in the beam. Your first climb breaks a seal; the far climb opens the shard hatch.",
     "Start RIGHT and wait for the crate to dock. Go UP through the seal, then RIGHT and UP at the middle stop. Cross RIGHT, climb UP through the shard hatch, then drop DOWN to the exit."
+  ],
+  "2-6": [
+    "The tall shaft opens above the right-hand spike wall. The middle arm ends in spikes.",
+    "Start RIGHT. At the green chevron, flip UP. Your sideways momentum carries you into the shaft while you rise clear of the spikes.",
+    "For the shard, reach the top, go LEFT, then DOWN onto the lower shelf. Continue LEFT for the shard, then UP and RIGHT to the exit."
+  ],
+  "6-5": [
+    "A field sets your fall direction inside its border. Your selected gravity takes over again when you leave it.",
+    "Launch RIGHT. Select DOWN as you ride the upward field, then UP as you reach the end of the downward field. Brake your vertical momentum before the spikes.",
+    "For the shard, first hop UP from the launch shelf and reverse DOWN promptly. Settle back on the shelf, then cross RIGHT, DOWN, UP."
   ]
 };

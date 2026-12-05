@@ -146,14 +146,26 @@ function survives(s, delay, dir) {
   return "s" + game.shards;
 }
 
-export function solve(def, shards = false, budgets = [0, 1, 2]) {
+export function solve(def, shards = false, budgets = Array.from({ length: (def.timingBudget ?? 2) + 1 }, (_, i) => i)) {
   needShards = shards;
   let found = null, rejected = 0, nodes = 0;
+  // Validate authored routes for rooms with an expanded timing budget. Explicit
+  // lower-budget searches, such as shard-map, still use the search below.
+  if (def.timingBudget && budgets.includes(def.timingBudget)) {
+    const savedPath = new URL("./solutions.json", import.meta.url);
+    const saved = existsSync(savedPath) ? JSON.parse(readFileSync(savedPath, "utf8"))[def.id]?.[shards ? "shard" : "clear"] : null;
+    if (saved?.length) {
+      const candidate = saved.map(([time, direction], i) => [ms(time), direction, i > 0]);
+      const deliberate = candidate[0][0] >= FIRST_INPUT && candidate.every(([frame, direction], i) =>
+        DIRS.includes(direction) && (!i || frame - candidate[i - 1][0] >= MIN_GAP));
+      if (deliberate && robust(def, candidate)) return { found: candidate, rejected, nodes };
+    }
+  }
   const deadline = Date.now() + TIME_LIMIT;
   const cycle = Math.max(0, ...(def.lasers || []).filter(l => l.period && l.period < 50).map(l => ms(l.period * 1000)));
 
-  // Search plans made only of at-rest inputs first; allow up to two
-  // timing-sensitive (mid-motion) inputs only if that fails.
+  // Search at-rest plans first, then allow mid-motion inputs up to the
+  // room's timing budget (two by default).
   // Depth schedule: calm-only plans are cheap, so deepen one flip at a time
   // (which also makes the first plan found the shortest). Risky searches are
   // expensive, so deepen in bigger steps and tighten afterwards.

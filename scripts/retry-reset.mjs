@@ -24,7 +24,7 @@ assert.equal(game.history.length,0);assert.equal(game.usedUndo,false);assert.equ
 assert.equal(save.playtest(LEVELS[0].id).restarts,1);
 save.setSetting('music',.3);save.setSetting('sfx',.7);save.setSetting('haptics',false);save.setSetting('ghost',true);
 for(const level of LEVELS){save.setCleared(level.id);save.setMedals(level.id,{shard:true,par:true});save.setBest(level.id,2,level.revision);save.setRun(level.id,1,[[0,1,2,0]],2,true,level.revision);}
-assert.equal(save.totalStars(),111);
+assert.equal(save.totalStars(),LEVELS.length*3);
 save.resetProgress();
 const reloaded=new Save('retry-reset');
 assert.deepEqual(reloaded.data.settings,{music:.3,sfx:.7,haptics:false,ghost:true});

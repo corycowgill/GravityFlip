@@ -39,7 +39,7 @@ Use `?nointro` to bypass it.
 
 ## Goals
 
-Thirty-seven levels in seven worlds. Each level awards up to three stars:
+Thirty-nine levels in seven worlds. Each level awards up to three stars:
 
 - **Clear** it: reach the exit.
 - **Shard**: grab the gold crystal on the way. It always sits off the obvious
@@ -55,17 +55,24 @@ then the fewest flips and fastest time.
 The first two labs introduce the controls in order. Later labs open in groups
 of up to three. Clear two in a group to open the next group. A final group
 containing one lab needs that clear. Unfinished and previously cleared labs
-stay available for revisits.
+stay available for revisits. Supplemental labs preserve the original group's
+clear threshold, so an update does not relock later worlds.
 
 Clearing every lab in a world earns a WORLD COMPLETE summary after the normal
 star results. It shows that world's lab and star totals and previews the next
 world's mechanic. Filling in a previously skipped lab can earn the summary;
 replaying an already cleared lab does not repeat it. The last world recognises
-campaign completion and a perfect 111-star save separately.
+campaign completion and a perfect 117-star save separately.
 
 Lab 7-6, Final Assembly, combines a glass-breaking ascent with the anchored
 crate's plate and laser-shield roles. The optional shard sits behind a second
 glass hatch. Both routes have verified timing windows of at least 600 ms.
+
+Lab 2-6, Wrong Turn, adds a maze with spiked dead ends and a marked midair
+turn into the right shaft. Lab 6-5, Between the Teeth, puts up/down fields
+between spiked ceiling and floor. Select your next gravity while inside a
+field, then use the neutral gap to correct your arc. Both labs have verified
+clear and three-star routes, with independent input jitter of +/-100 ms.
 
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.
