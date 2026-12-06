@@ -239,7 +239,7 @@ export class UI {
     } else {
       place(this.lvHead, -4.2, 8.1); place(this.lvTotal, 4.2, 8.1); place(this.lvTotalIcon, 4.2 - this.lvTotal.w - 0.4, 8.12);
       rows.forEach((r, i) => {
-        const y = 7.0 - i * Math.min(2.1, 12.6 / rows.length);
+        const y = 7.0 - i * Math.min(2.1, 12.0 / rows.length);
         place(r.num, -4.2, y); place(r.name, -4.2 + r.num.w + 0.3, y);
         r.cells.forEach((c, j) => { c.resize(1.12, 0.96); place(c, -3.72 + j * 1.24, y - 0.92); });
       });

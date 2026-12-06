@@ -39,11 +39,11 @@ Use `?nointro` to bypass it.
 
 ## Goals
 
-Forty-two levels in seven worlds. Each level awards up to three stars:
+Forty-seven levels in eight worlds. Each level awards up to three stars:
 
 - **Clear** it: reach the exit.
-- **Shard**: grab the gold crystal on the way. It always sits off the obvious
-  route, so it asks for a second, longer plan.
+- **Shard**: grab the gold crystal on the way. Most ask for an extra detour;
+  some reward finding a more efficient route.
 - **Par**: collect the shard and reach the exit within the flip target, without
   undo. Every level has a verified three-star route in a single clean attempt.
 
@@ -62,7 +62,7 @@ Clearing every lab in a world earns a WORLD COMPLETE summary after the normal
 star results. It shows that world's lab and star totals and previews the next
 world's mechanic. Filling in a previously skipped lab can earn the summary;
 replaying an already cleared lab does not repeat it. The last world recognises
-campaign completion and a perfect 126-star save separately.
+campaign completion and a perfect 141-star save separately.
 
 Lab 7-6, Final Assembly, combines a glass-breaking ascent with the anchored
 crate's plate and laser-shield roles. The optional shard sits behind a second
@@ -87,6 +87,11 @@ Lab 6-7, Step by Step, cascades one crate down four staggered shelves.
 Alternate horizontal gravity after each landing to reach the pressure plate.
 The last field holds the crate in place while you collect the optional shard
 and cross the newly opened passage.
+
+World 8, Challenge Labs, adds five combinations: Crate Elevator, Bridge Loan,
+Wrong-Way Delivery, Delayed Relay and Momentum Shortcut. The shortcut has a
+three-flip spring/glass route and a five-flip outer route. Every new lab has
+three progressive hints and verified clear and three-star routes.
 
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.
@@ -242,7 +247,8 @@ accepted if a person could perform it:
   or late, so no input needs better than a 200 ms window,
 - an input pressed while the cube is still moving (a mid-air flip, a jump off
   a bounce pad) is timed from the previous input, the way a player times it,
-  and only a couple of those are allowed per route.
+  with at most two by default. Rooms with an explicit expanded timing budget
+  also validate their authored routes with the same timing variation.
 
 It also fails a level whose par is tighter than its verified human-performable
 shard route, and exits non-zero on any failure, so it
@@ -260,3 +266,5 @@ Assist regression checks run with `node scripts/assists.mjs`.
 Three-star save verification runs with `node scripts/three-stars.mjs`.
 
 Design/progression and playtest counter checks run with `node scripts/design-regressions.mjs`.
+
+Challenge Labs mechanism checks run with `node scripts/challenge-labs.mjs`.

@@ -209,5 +209,30 @@ export const HINTS = {
     "Watch which end of each shelf has the opening. Let the crate finish its drop before choosing the next direction.",
     "The downward fields release the crate into the shelf below. The next shelf catches it, giving you time to reverse.",
     "Send the crate RIGHT, LEFT, RIGHT, LEFT. Once it is parked on the plate, go RIGHT to the exit. For the shard, climb UP and return DOWN before leaving."
+  ],
+  "8-1": [
+    "Your crate is also your elevator. Watch its first bounce.",
+    "Brace LEFT in the lift shaft, then choose UP. Turn RIGHT as the crate carries you toward the upper dock.",
+    "Select UP again as you approach the docking field. A brief LEFT keeps you above the dock; then go RIGHT through the shard to the exit."
+  ],
+  "8-2": [
+    "Keep the bridge intact on your outward trip. The weight needs that support.",
+    "Travel above the weight to the far side. Drop onto the right ledge, then accelerate LEFT through the glass.",
+    "The released weight opens the lower escape. Descend the left shaft, then go RIGHT. Visit the high right pocket before breaking the bridge for the shard."
+  ],
+  "8-3": [
+    "The shortest distance to the plate runs straight into a wall.",
+    "Send the crate LEFT into the downward chute, then RIGHT along the lower track. The far field lifts it to the plate.",
+    "For the shard, climb UP, go LEFT, descend DOWN and leave RIGHT. The crate makes its delivery while you explore."
+  ],
+  "8-4": [
+    "Both gates use the same plate. The crate responds after you do.",
+    "Go RIGHT through the first gate, descend DOWN, then recall the crate LEFT. Wait for the plate before going RIGHT again.",
+    "Climb UP first for the shard. Watch the crate leave, return and leave its plate: each delay is your crossing window."
+  ],
+  "8-5": [
+    "The outer stairs reach the exit safely. The inner shaft rewards momentum.",
+    "Go RIGHT into the spring shaft. Its downward field loads the spring even when you select UP.",
+    "Select UP as the spring launches you through the glass. Collect the shard in the shaft, then turn RIGHT at the upper corridor."
   ]
 };

@@ -6,6 +6,7 @@ const PREVIEWS = {
   5: "NEXT: CHAOS\nChain conveyors, springs and ice into a controlled landing.",
   6: "NEXT: FIELDS\nSome parts of the room keep their own down.",
   7: "NEXT: APPLIED PHYSICS\nCombine familiar tools to make the room work for you.",
+  8: "NEXT: CHALLENGE LABS\nRide, release, reroute and relay familiar tools in five new experiments.",
 };
 
 export function worldCompletion(levels, save, info) {
