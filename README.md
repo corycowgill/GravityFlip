@@ -39,7 +39,7 @@ Use `?nointro` to bypass it.
 
 ## Goals
 
-Forty-one levels in seven worlds. Each level awards up to three stars:
+Forty-two levels in seven worlds. Each level awards up to three stars:
 
 - **Clear** it: reach the exit.
 - **Shard**: grab the gold crystal on the way. It always sits off the obvious
@@ -62,7 +62,7 @@ Clearing every lab in a world earns a WORLD COMPLETE summary after the normal
 star results. It shows that world's lab and star totals and previews the next
 world's mechanic. Filling in a previously skipped lab can earn the summary;
 replaying an already cleared lab does not repeat it. The last world recognises
-campaign completion and a perfect 123-star save separately.
+campaign completion and a perfect 126-star save separately.
 
 Lab 7-6, Final Assembly, combines a glass-breaking ascent with the anchored
 crate's plate and laser-shield roles. The optional shard sits behind a second
@@ -82,6 +82,11 @@ Lab 6-6, Return Ticket, changes the room halfway through the trip. Shattering
 the shield's glass support drops the crate onto a plate, exposes the upper
 laser passage, and opens the lower return gates. A downward field guides the
 return descent. The optional shard is above the far-side pocket.
+
+Lab 6-7, Step by Step, cascades one crate down four staggered shelves.
+Alternate horizontal gravity after each landing to reach the pressure plate.
+The last field holds the crate in place while you collect the optional shard
+and cross the newly opened passage.
 
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.

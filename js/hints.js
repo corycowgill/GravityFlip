@@ -204,5 +204,10 @@ export const HINTS = {
     "Remember the way you came in. It will change when the crate drops.",
     "The crate shields the upper passage while it rests on glass. Drop into the workbench, retreat LEFT for a run-up, then go RIGHT to break its support.",
     "Start RIGHT, DOWN, LEFT, RIGHT. The crate falls onto the plate and exposes the upper beam. Visit the upper pocket for the shard, then descend the far gravity field and return LEFT through the lower gates."
+  ],
+  "6-7": [
+    "Watch which end of each shelf has the opening. Let the crate finish its drop before choosing the next direction.",
+    "The downward fields release the crate into the shelf below. The next shelf catches it, giving you time to reverse.",
+    "Send the crate RIGHT, LEFT, RIGHT, LEFT. Once it is parked on the plate, go RIGHT to the exit. For the shard, climb UP and return DOWN before leaving."
   ]
 };

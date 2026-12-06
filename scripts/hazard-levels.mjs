@@ -45,7 +45,7 @@ for (const direction of ["up", "down", "left"]) {
   }
 }
 // Previously opened worlds remain available when these supplemental labs arrive.
-const oldLevels = LEVELS.filter(level => !["2-6", "6-5"].includes(level.id));
+const oldLevels = LEVELS.filter(level => !level.bonus);
 for (let count = 0; count <= oldLevels.length; count++) {
   const cleared = new Set(oldLevels.slice(0, count).map(level => level.id));
   const save = { isCleared: id => cleared.has(id) };

@@ -73,7 +73,7 @@ replay(first, solutions[first.id].shard, legacy);
 assert.equal(new Save("legacy").stars("1-1"), 3);
 
 // Each new challenge depends on the local field that parks its shared crate.
-for (const id of ["6-4", "7-6", "7-7"]) {
+for (const id of ["6-4", "6-7", "7-6", "7-7"]) {
   const level = LEVELS.find(level => level.id === id);
   const withoutField = replay({ ...level, gravityZones: [] }, solutions[id].shard, null);
   assert.notEqual(withoutField.game.state, "win", id + " published route should need its anchor");
