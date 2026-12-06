@@ -199,5 +199,10 @@ export const HINTS = {
     "The crate has two jobs. It must shield your crossing before it can open the exit.",
     "Send it RIGHT to block the beam, then climb and cross below it. Reach the raised room on the far side before sending it LEFT to the plate.",
     "Start RIGHT, UP, RIGHT, UP, LEFT. Wait for the crate to dock on its downward field, then go RIGHT to the exit. Visit the upper pocket first for the shard."
+  ],
+  "6-6": [
+    "Remember the way you came in. It will change when the crate drops.",
+    "The crate shields the upper passage while it rests on glass. Drop into the workbench, retreat LEFT for a run-up, then go RIGHT to break its support.",
+    "Start RIGHT, DOWN, LEFT, RIGHT. The crate falls onto the plate and exposes the upper beam. Visit the upper pocket for the shard, then descend the far gravity field and return LEFT through the lower gates."
   ]
 };
