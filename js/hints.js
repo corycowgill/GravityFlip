@@ -211,9 +211,9 @@ export const HINTS = {
     "Send the crate RIGHT, LEFT, RIGHT, LEFT. Once it is parked on the plate, go RIGHT to the exit. For the shard, climb UP and return DOWN before leaving."
   ],
   "8-1": [
-    "Your crate is also your elevator. Watch its first bounce.",
-    "Brace LEFT in the lift shaft, then choose UP. Turn RIGHT as the crate carries you toward the upper dock.",
-    "Select UP again as you approach the docking field. A brief LEFT keeps you above the dock; then go RIGHT through the shard to the exit."
+    "Your crate is also your elevator. The room waits for your first move.",
+    "Choose UP, then RIGHT at the ceiling. The docking wall catches the crate; choose DOWN to lower it onto the plate.",
+    "Once the plate is held, go RIGHT to clear. For the shard, climb UP into the pocket above the dock, return DOWN, then leave RIGHT."
   ],
   "8-2": [
     "Keep the bridge intact on your outward trip. The weight needs that support.",
@@ -223,12 +223,12 @@ export const HINTS = {
   "8-3": [
     "The shortest distance to the plate runs straight into a wall.",
     "Send the crate LEFT into the downward chute, then RIGHT along the lower track. The far field lifts it to the plate.",
-    "For the shard, climb UP, go LEFT, descend DOWN and leave RIGHT. The crate makes its delivery while you explore."
+    "The delivery also opens the upper shard gate. Start UP, LEFT, RIGHT and wait for the crate to dock. Climb UP again, visit the shard LEFT, then descend DOWN and leave RIGHT."
   ],
   "8-4": [
     "Both gates use the same plate. The crate responds after you do.",
     "Go RIGHT through the first gate, descend DOWN, then recall the crate LEFT. Wait for the plate before going RIGHT again.",
-    "Climb UP first for the shard. Watch the crate leave, return and leave its plate: each delay is your crossing window."
+    "For the shard, cross RIGHT through the first gate, climb UP at the far end, then descend DOWN. Recall the crate LEFT and leave RIGHT after the plate lights again."
   ],
   "8-5": [
     "The outer stairs reach the exit safely. The inner shaft rewards momentum.",

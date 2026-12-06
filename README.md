@@ -93,6 +93,12 @@ Wrong-Way Delivery, Delayed Relay and Momentum Shortcut. The shortcut has a
 three-flip spring/glass route and a five-flip outer route. Every new lab has
 three progressive hints and verified clear and three-star routes.
 
+The revised elevator starts at rest, catches its crate against a docking wall,
+and separates the optional shard climb from the clear route. Wrong-Way
+Delivery opens both the shard gate and exit after the crate arrives. Delayed
+Relay places its shard above the far side of the first gate. Revisions preserve
+earned medals while ignoring outdated best times and ghost routes.
+
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.
 These counters are saved locally per room revision. Menu previews, trajectory
