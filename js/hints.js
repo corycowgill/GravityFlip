@@ -234,5 +234,15 @@ export const HINTS = {
     "The outer stairs reach the exit safely. The inner shaft rewards momentum.",
     "Go RIGHT into the spring shaft. Its downward field loads the spring even when you select UP.",
     "Select UP as the spring launches you through the glass. Collect the shard in the shaft, then turn RIGHT at the upper corridor."
+  ],
+  "8-6": [
+    "You are holding the plate. Watch the crate pass the upper gate before moving.",
+    "Wait for the crate to reach the lower track. Step LEFT into the escape shaft: the same gravity brings the crate back to your plate.",
+    "Go UP after the crate docks, then RIGHT across the upper passage and DOWN to the exit. For the shard, climb UP at the far end before descending."
+  ],
+  "8-7": [
+    "Both plates must be held at once. Each weight has its own delivery chute.",
+    "Send the light crate RIGHT and wait for it to dock. Then send the heavy weight LEFT and allow more time for its slower trip.",
+    "Once both plates are lit, leave RIGHT. For the shard, climb UP first, dispatch the light crate RIGHT, descend DOWN, then deliver the heavy weight LEFT before leaving RIGHT."
   ]
 };

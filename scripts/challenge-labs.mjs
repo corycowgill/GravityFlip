@@ -20,7 +20,7 @@ function play(def,schedule){
  return {game,stops,events,frames};
 }
 const levels=LEVELS.filter(l=>l.world===8);
-assert.equal(levels.length,5);
+assert.equal(levels.length,7);
 for(const l of levels){
  assert.equal(HINTS[l.id].length,3);
  for(const route of ['clear','shard']){
@@ -77,4 +77,4 @@ for(let n=0;n<=before.length;n++){
  const old=unlockedLevels(before,save),now=unlockedLevels(LEVELS,save);
  for(const id of old)assert(now.has(id),'Existing access preserved: '+id);
 }
-console.log('Five challenge labs: riding, bridge release, reverse delivery, delayed relay, 3-flip shortcut / 5-flip safe route, hints and unlocks passed.');
+console.log('Seven challenge labs: riding, bridge release, reverse delivery, delayed relay, 3-flip shortcut / 5-flip safe route, hints and unlocks passed.');

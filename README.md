@@ -39,7 +39,7 @@ Use `?nointro` to bypass it.
 
 ## Goals
 
-Forty-seven levels in eight worlds. Each level awards up to three stars:
+Forty-nine levels in eight worlds. Each level awards up to three stars:
 
 - **Clear** it: reach the exit.
 - **Shard**: grab the gold crystal on the way. Most ask for an extra detour;
@@ -62,7 +62,7 @@ Clearing every lab in a world earns a WORLD COMPLETE summary after the normal
 star results. It shows that world's lab and star totals and previews the next
 world's mechanic. Filling in a previously skipped lab can earn the summary;
 replaying an already cleared lab does not repeat it. The last world recognises
-campaign completion and a perfect 141-star save separately.
+campaign completion and a perfect 147-star save separately.
 
 Lab 7-6, Final Assembly, combines a glass-breaking ascent with the anchored
 crate's plate and laser-shield roles. The optional shard sits behind a second
@@ -88,8 +88,9 @@ Alternate horizontal gravity after each landing to reach the pressure plate.
 The last field holds the crate in place while you collect the optional shard
 and cross the newly opened passage.
 
-World 8, Challenge Labs, adds five combinations: Crate Elevator, Bridge Loan,
-Wrong-Way Delivery, Delayed Relay and Momentum Shortcut. The shortcut has a
+World 8, Challenge Labs, adds seven combinations: Crate Elevator, Bridge Loan,
+Wrong-Way Delivery, Delayed Relay, Momentum Shortcut, Take My Place and Double
+Booking. The shortcut has a
 three-flip spring/glass route and a five-flip outer route. Every new lab has
 three progressive hints and verified clear and three-star routes.
 
@@ -98,6 +99,11 @@ and separates the optional shard climb from the clear route. Wrong-Way
 Delivery opens both the shard gate and exit after the crate arrives. Delayed
 Relay places its shard above the far side of the first gate. Revisions preserve
 earned medals while ignoring outdated best times and ghost routes.
+
+Take My Place starts with the player holding the release circuit: wait for
+the crate to pass the gate, step aside, and let the returning crate hold the
+plate during the escape. Double Booking requires simultaneous occupancy of
+two plates, with separate chutes for a light crate and a slower heavy weight.
 
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.
@@ -274,3 +280,5 @@ Three-star save verification runs with `node scripts/three-stars.mjs`.
 Design/progression and playtest counter checks run with `node scripts/design-regressions.mjs`.
 
 Challenge Labs mechanism checks run with `node scripts/challenge-labs.mjs`.
+
+Plate handoff and paired-delivery checks run with `node scripts/shared-duty.mjs`.
