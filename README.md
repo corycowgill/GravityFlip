@@ -282,3 +282,7 @@ Design/progression and playtest counter checks run with `node scripts/design-reg
 Challenge Labs mechanism checks run with `node scripts/challenge-labs.mjs`.
 
 Plate handoff and paired-delivery checks run with `node scripts/shared-duty.mjs`.
+
+Campaign pacing and bounded shortcut checks run with `node scripts/difficulty-curve.mjs --probe`.
+See [the campaign review](docs/difficulty-review.md) for findings, retained alternate
+solutions, the route inventory and limits of the audit.

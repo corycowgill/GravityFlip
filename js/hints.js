@@ -11,14 +11,14 @@ export const HINTS = {
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "1-3": [
-    "You fall until something stops you. Use the blocks as brakes.",
-    "Each isolated block can stop one axis of your fall. Plan the last landing first.",
-    "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
+    "Each corner stops your fall. You can wait there before choosing the next direction.",
+    "Follow the stairs: RIGHT, UP, RIGHT, UP, RIGHT. Let each wall catch you before turning.",
+    "For the shard, visit the short LEFT branch first. Then follow the same staircase to the exit."
   ],
   "1-4": [
-    "Spikes kill. Hop over them by way of the ceiling.",
-    "Use the ceiling to clear the spike bed. Find a safe landing beyond each section.",
-    "For a three-star route, start with LEFT then UP. Bring the shard back to the exit."
+    "The floor is dangerous in the middle. The ceiling gives you a safe crossing.",
+    "Go UP, cross RIGHT along the ceiling, then drop DOWN onto the safe landing beyond the spikes.",
+    "For the shard, go LEFT before climbing UP. Cross RIGHT through the crystal, then descend DOWN at the far wall."
   ],
   "1-5": [
     "Trace the whole fall before you flip. Where does it end?",

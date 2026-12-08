@@ -64,7 +64,8 @@ assert.notEqual(play({...levels[3],desync:null},plans['8-4'].clear).game.state,'
 const relayShard=play(levels[3],plans['8-4'].shard);
 assert(relayShard.stops[1].p[0]>9,'Reach the far side before the shard climb');
 assert(relayShard.events.some(e=>e.type==='shard'&&e.gx===14&&e.gy===1));
-for(const id of ['8-1','8-3','8-4'])assert.equal(LEVELS.find(l=>l.id===id).revision,2);
+assert.equal(levels[0].revision,3);
+for(const id of ['8-3','8-4'])assert.equal(LEVELS.find(l=>l.id===id).revision,2);
 const shortcut=play(levels[4],plans['8-5'].shard);
 assert(shortcut.events.some(e=>e.type==='bounce'));
 assert(shortcut.events.some(e=>e.type==='glass'));
