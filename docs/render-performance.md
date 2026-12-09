@@ -59,3 +59,36 @@ No page/shader errors were reported.
 
 A DPR-2 phone-sized check verified a 780 x 1688 main buffer for the
 390 x 844 viewport and repeated the three keyboard playthroughs successfully.
+
+## Transform-work follow-up
+
+A second pass avoids pointer conversions for cold buttons while retaining
+hover, press, keyboard focus and hover-out ticks. Screen lists are reused
+rather than rebuilt each frame. Slider hit-testing and dragging keep their
+existing event-driven coordinate conversions.
+
+Asset part transforms are baked into geometry on load. Their child meshes now
+keep identity local matrices; animation remains on the returned parent groups.
+Instanced asset batches also retain their identity local matrix. Code that
+intentionally changes a part mesh's local transform must call `updateMatrix()`
+or enable `matrixAutoUpdate` on that mesh.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Pointer conversions across 60 idle menu frames | 240 | 0 |
+| Pointer conversions across 60 idle level-select frames | 3,000 | 0 |
+| Local matrix compositions for one Double Booking scene traversal | 151 | 91 |
+| Draw calls in that scene | 151 | 151 |
+
+Counts matched at 1000 x 650 and 390 x 844. These are reductions in repeated
+CPU operations, not measured FPS improvements. Actual gains depend on hardware
+and whether a frame is CPU- or GPU-bound. No physical-device FPS result is claimed.
+
+See [raw transform measurements](transform-performance-results.json).
+
+Follow-up verification exercised pointer hover/click, Escape navigation,
+keyboard slider adjustment, pointer slider dragging, and parent-group movement
+with frozen child matrices at both viewport sizes. Double Booking and Bank
+Shot earned three stars through browser keyboard runs; all 49 campaign rooms
+and 147 persisted stars passed the simulation checks. No page/shader errors
+were reported.

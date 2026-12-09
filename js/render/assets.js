@@ -44,6 +44,8 @@ export class Assets {
       const m = new THREE.Mesh(p.geometry, cloneMaterials ? p.material.clone() : p.material);
       m.castShadow = shadow && !p.material.transparent;
       m.receiveShadow = receive;
+      // Part transforms were baked into the geometry during load. Animate the group.
+      m.matrixAutoUpdate = false;
       g.add(m);
     }
     return g;
@@ -61,6 +63,7 @@ export class Assets {
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = shadow && !mat.transparent;
       im.receiveShadow = receive;
+      im.matrixAutoUpdate = false;
       im.computeBoundingSphere();
       im.frustumCulled = true;
       g.add(im);

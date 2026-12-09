@@ -14,7 +14,7 @@ import {
 
 const VH = 10, FOV = 30;
 const CAM_Z = VH / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _buttonPoint = new THREE.Vector3();
 
 // One screen: a set of items that animate in with a stagger and fade out together.
 class Screen {
@@ -89,7 +89,8 @@ export class UI {
     this._buildSettings();
     this._buildReset();
     this._buildHud();
-    for (const s of Object.values(this.screens)) this.scene.add(s.root);
+    this.screenList = Object.values(this.screens);
+    for (const s of this.screenList) this.scene.add(s.root);
     this._wireInput();
     this.game.onWin = (info) => this.showWin(info);
     this.ready = true;
@@ -894,19 +895,23 @@ export class UI {
     this.backdrop.visible = this.dim > 0.004;
     this.sweep.position.set(Math.sin(t * 0.7) * 7, 2.5 + Math.cos(t * 0.9) * 2, 4.5);
 
-    for (const s of Object.values(this.screens)) s.update(dt);
+    for (const s of this.screenList) s.update(dt);
 
     // buttons: hover / focus / press
-    const active = this._buttons();
+    const activeScreen = this.screen || (this.screens.hud.on ? this.screens.hud : null);
     _v.set(this.ptr.x * this.vw / 2, this.ptr.y * VH / 2, 0);
-    for (const s of Object.values(this.screens)) {
+    for (const s of this.screenList) {
       if (!s.root.visible) continue;
       for (const b of s.buttons) {
-        const live = active.includes(b);
+        const live = s === activeScreen && !b.userData.gone && (b.enabled || b.def);
         b.hovered = live && (b === this.hoverBtn || (this.focusVisible && b === this.focus));
         if (!live) b.down = false;
-        const p = b.worldToLocal(_v.clone());
-        b.tick(dt, p.x, p.y);
+        // Only pointer tilt needs a local-space conversion. Cold controls still
+        // tick so press/hover transitions settle; sliders do not use pointer tilt.
+        if (!b.isSlider && (b.hovered || b.down || b.hot > 0.001)) {
+          const p = b.worldToLocal(_buttonPoint.copy(_v));
+          b.tick(dt, p.x, p.y);
+        } else b.tick(dt, 0, 0);
       }
     }
 

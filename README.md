@@ -321,3 +321,8 @@ Rendering now resizes buffers only when needed, reuses unchanged guidance
 geometry, caches circuit labels, and runs bloom at reduced resolution while
 keeping scene/HUD resolution intact. See [performance measurements](docs/render-performance.md)
 and run `node scripts/render-performance.mjs` for cache regression checks.
+
+The transform follow-up skips local-pointer work for cold buttons, reuses screen
+lists, and retains baked asset-part matrices while animating their parent groups.
+[Measured operation counts](docs/transform-performance-results.json) are included
+with the performance notes; they are not physical-device FPS claims.

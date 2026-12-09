@@ -1,0 +1,48 @@
+{
+  "baselineCommit": "e5d997b76f7a9c3faf9e4d61faf16e88477dc57e",
+  "method": "Headless Chromium at DPR 1. Cold pointer and no keyboard focus. Count worldToLocal calls across 60 UI frames after transitions settle. Count Object3D.updateMatrix calls for one scene.updateMatrixWorld(true) in Double Booking. Draw calls from one normal rendered frame. Counts are not FPS measurements.",
+  "before": [
+    {
+      "size": {
+        "width": 1000,
+        "height": 650
+      },
+      "menu": 240,
+      "levels": 3000,
+      "sceneLocalMatrixCompositions": 151,
+      "drawCalls": 151
+    },
+    {
+      "size": {
+        "width": 390,
+        "height": 844
+      },
+      "menu": 240,
+      "levels": 3000,
+      "sceneLocalMatrixCompositions": 151,
+      "drawCalls": 151
+    }
+  ],
+  "after": [
+    {
+      "size": {
+        "width": 1000,
+        "height": 650
+      },
+      "menu": 0,
+      "levels": 0,
+      "sceneLocalMatrixCompositions": 91,
+      "drawCalls": 151
+    },
+    {
+      "size": {
+        "width": 390,
+        "height": 844
+      },
+      "menu": 0,
+      "levels": 0,
+      "sceneLocalMatrixCompositions": 91,
+      "drawCalls": 151
+    }
+  ]
+}
