@@ -89,8 +89,8 @@ return descent. The optional shard is above the far-side pocket.
 
 Lab 6-7, Step by Step, cascades one crate down four staggered shelves.
 Alternate horizontal gravity after each landing to reach the pressure plate.
-The last field holds the crate in place while you collect the optional shard
-and cross the newly opened passage.
+The player now descends beside the crate. The final handoff powers the exit
+while the player climbs the far shaft for the optional shard.
 
 World 8, Challenge Labs, adds seven combinations: Crate Elevator, Bridge Loan,
 Wrong-Way Delivery, Delayed Relay, Momentum Shortcut, Take My Place and Double
@@ -106,8 +106,9 @@ earned medals while ignoring outdated best times and ghost routes.
 
 Take My Place starts with the player holding the release circuit: wait for
 the crate to pass the gate, step aside, and let the returning crate hold the
-plate during the escape. Double Booking requires simultaneous occupancy of
-two plates, with separate chutes for a light crate and a slower heavy weight.
+plate during the escape. Double Booking requires two simultaneous deliveries and a physical player
+crossing: the first crate shields the beam while both weights hold the exit
+circuit. Its upper shard detour starts from the sheltered crossing stop.
 
 PLAYTEST STATS in the pause screen shows per-room attempts, manual restarts,
 deaths and their tile locations, undo/hint use, clears, and active play time.
@@ -309,3 +310,9 @@ run `node scripts/human-route-audit.mjs --json /tmp/results.json`. This uses
 240 randomized timing variations per route plus nominal and boundary cases.
 See [the full human-timing audit](docs/human-completion-audit.md) for per-level
 results and limits of automated completion testing.
+
+Interactive level updates connect Step by Step's player and crate descent,
+make Double Booking's shielded crossing part of the escape, and let Bank Shot's
+shard vault open a faster glass-floor return. World 6 and World 8 finales now
+require the player to participate in the machinery. Run
+`node scripts/interactive-design.mjs`; see [design notes](docs/interactive-levels.md).

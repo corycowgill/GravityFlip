@@ -17,7 +17,9 @@ order and unlock rules, and retains earned medals. It adds no new levels.
 The short clear probes found quicker answers in Bounce (5-2), Slip (5-3), and
 Double Booking (8-7). These are valid discoveries: the first still bounces,
 the second depends on ice, and the third still holds both plates, in reversed
-delivery order. Regression checks preserve those answers.
+delivery order. Double Booking now additionally requires the shielded player
+crossing; the reversed delivery order remains valid with that crossing.
+Regression checks preserve those answers.
 
 Repeated direction sequences are not automatically repeated puzzles. The
 UP / RIGHT / DOWN ceiling route returns in First Beam so the player can apply
@@ -93,11 +95,11 @@ See `scripts/applied-design.mjs` for mechanism checks.
 | 6-4 | R U R | R U L R | 4 |
 | 6-5 | R D U | U D R D U | 5 |
 | 6-6 | R D L R D L | R D L R U D L | 7 |
-| 6-7 | R L R L R | R L R L U D R | 7 |
+| 6-7 | R L R L D R D | R L R L D R U D | 8 |
 | 7-1 | R D R | R D L U D R | 6 |
 | 7-2 | R D L | R D U D L | 5 |
 | 7-3 | U R | U L R | 3 |
-| 7-4 | R D L | R D U R L | 5 |
+| 7-4 | R D L | R D U R D | 5 |
 | 7-5 | U R D R D | U R D R U L R D | 8 |
 | 7-6 | R U R U R D | R U R U R U D | 7 |
 | 7-7 | R U R U L R | R U R U L U D R | 8 |
@@ -107,4 +109,4 @@ See `scripts/applied-design.mjs` for mechanism checks.
 | 8-4 | R D L R | R U D L R | 5 |
 | 8-5 | R U R | R U R | 3 |
 | 8-6 | L U R D | L U R U D | 5 |
-| 8-7 | R L R | U R D L R | 5 |
+| 8-7 | R L U R D R | R L U R U D R | 7 |

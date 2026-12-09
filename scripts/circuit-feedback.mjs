@@ -9,7 +9,7 @@ const single=circuitState(make('3-3'));assert.equal(single.total,1);assert.equal
 const tall=circuitState(make('8-1'));assert.equal(tall.doors.length,1);assert.equal(tall.doors[0].cells.length,6);
 assert.equal(circuitState(make('8-6')).doors.length,2);
 const g=make('8-7'),feedback=new CircuitFeedback(),seen=new Set();let next=0,changes=0;
-for(let f=0;f<1400&&g.state==='play';f++){
+for(let f=0;f<3600&&g.state==='play';f++){
  const s=plans['8-7'].clear;if(s[next]&&f===Math.round(s[next][0]*.12))g.flip(s[next++][1]);g.update(1/120);
  const state=feedback.update(g,1/120);seen.add(state.text);if(feedback.pulse===.8)changes++;
  if(state.pressed===1){assert(!state.ready);assert(!state.open)}

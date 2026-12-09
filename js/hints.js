@@ -168,9 +168,9 @@ export const HINTS = {
     "For a three-star route, start with UP then LEFT. Bring the shard back to the exit."
   ],
   "7-4": [
-    "Load the spring. Break the roof.",
-    "Drop onto the pad to smash the roof. Settling against the ceiling makes the exit easier.",
-    "For a three-star route, start with RIGHT then DOWN. Bring the shard back to the exit."
+    "The spring can break the roof. What else can your momentum open?",
+    "Enter RIGHT, drop DOWN onto the spring, then climb UP and cross RIGHT into the vault for the crystal.",
+    "Drop DOWN through the vault floor for the short escape. You can still take the longer LEFT route across the upper room."
   ],
   "7-5": [
     "Watch the freight dock before you cross.",
@@ -208,9 +208,9 @@ export const HINTS = {
     "Start RIGHT, DOWN, LEFT, RIGHT. The crate falls onto the plate and exposes the upper beam. Visit the upper pocket for the shard, then descend the far gravity field and return LEFT through the lower gates."
   ],
   "6-7": [
-    "Watch which end of each shelf has the opening. Let the crate finish its drop before choosing the next direction.",
-    "The downward fields release the crate into the shelf below. The next shelf catches it, giving you time to reverse.",
-    "Send the crate RIGHT, LEFT, RIGHT, LEFT. Once it is parked on the plate, go RIGHT to the exit. For the shard, climb UP and return DOWN before leaving."
+    "You and the crate share the switchbacks. Let each drop finish before reversing.",
+    "Alternate RIGHT, LEFT, RIGHT, LEFT. At the bottom, DOWN settles the handoff before RIGHT takes you out of the delivery shaft.",
+    "For the shard, climb UP in the far shaft, then descend DOWN. Otherwise descend directly to the exit."
   ],
   "8-1": [
     "Your crate is also your elevator. The room waits for your first move.",
@@ -243,8 +243,8 @@ export const HINTS = {
     "Go UP after the crate docks, then RIGHT across the upper passage and DOWN to the exit. For the shard, climb UP at the far end before descending."
   ],
   "8-7": [
-    "Both plates must be held at once. Each weight has its own delivery chute.",
-    "Send the light crate RIGHT and wait for it to dock. Then send the heavy weight LEFT and allow more time for its slower trip.",
-    "Once both plates are lit, leave RIGHT. For the shard, climb UP first, dispatch the light crate RIGHT, descend DOWN, then deliver the heavy weight LEFT before leaving RIGHT."
+    "The first weight has two jobs: press its plate and block the beam.",
+    "Send the light crate RIGHT, then the heavy weight LEFT. Climb UP and cross RIGHT behind the parked shield. Descend DOWN into the lower exit passage.",
+    "The shard is above your sheltered stop beside the shield. Climb UP before the final descent, then go DOWN and RIGHT."
   ]
 };

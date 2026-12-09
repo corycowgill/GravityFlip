@@ -42,7 +42,7 @@ const bounce=play(level('5-2'),[[800,'right'],[2000,'down'],[3200,'right']]);
 assert.equal(bounce.g.state,'win');assert(bounce.events.some(e=>e.type==='bounce'));
 const ice=play(level('5-3'),[[800,'right'],[1450,'down']]);assert.equal(ice.g.state,'win');
 assert.notEqual(play({...level('5-3'),layout:level('5-3').layout.replaceAll('I','#')},[[800,'right'],[1450,'down']]).g.state,'win','The short ice answer still needs ice');
-const reversed=play(level('8-7'),[[800,'left'],[2800,'right']]);assert.equal(reversed.g.state,'win');assert.equal(reversed.g._activePlates.size,2);
+const reversed=play(level('8-7'),[[800,'left'],[2800,'right'],[6200,'up'],[7400,'right'],[9000,'down'],[10500,'right']]);assert.equal(reversed.g.state,'win');assert.equal(reversed.g._activePlates.size,2);
 const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
 for(const id of ['1-3','1-4','2-1','8-1']){
  storage.set(id,JSON.stringify({cleared:{[id]:true},shard:{[id]:true},par:{[id]:true},best:{[id]:1},runs:{[id]:{flips:1,time:1,samples:[[0,0,0,0]]}}}));
