@@ -1,0 +1,151 @@
+Timing rules: first input >= 600 ms, inputs >= 300 ms apart, every input jittered +/-100 ms
+
+ok   1-1  clear  1 flips (par 3), tightest 2275 ms  right@0.8s(2275ms)
+          shard  3 flips, tightest 1075 ms  up@0.8s(1250ms) → right@1.4s(1075ms) → down@2.4s(2100ms)
+     [183 ms]
+ok   1-2  clear  2 flips (par 5), tightest 1425 ms  right@0.8s(1425ms) → up@1.8s(2150ms)
+          shard  5 flips, tightest  725 ms  up@0.8s(1250ms) → right@1.4s(850ms) → down@2.1s(725ms) → right@2.7s(850ms) → up@3.4s(2000ms)
+     [151 ms]
+ok   1-3  clear  5 flips (par 6), tightest 2275 ms  right@0.8s(2275ms) → up@2.0s(2425ms) → right@3.5s(2700ms) → up@5.0s(2450ms) → right@6.5s(2675ms)
+          shard  6 flips, tightest 2275 ms  left@0.8s(2275ms) → right@2.0s(2500ms) → up@3.5s(2625ms) → right@5.0s(2700ms) → up@6.5s(2450ms) → right@8.0s(2675ms)
+     [397 ms]
+ok   1-4  clear  3 flips (par 4), tightest 1300 ms  up@0.8s(1375ms) → right@1.4s(1300ms) → down@2.6s(2200ms)
+          shard  4 flips, tightest  975 ms  left@0.8s(1675ms) → up@1.4s(975ms) → right@2.0s(1100ms) → down@3.3s(2200ms)
+     [212 ms]
+ok   1-5  clear  5 flips (par 6), tightest  700 ms  right@0.8s(1100ms) → up@1.4s(700ms) → right@2.0s(700ms) → down@2.7s(775ms) → right@3.3s(1950ms)
+          shard  6 flips, tightest  700 ms  right@0.8s(1100ms) → up@1.4s(700ms) → right@2.0s(700ms) → up@2.7s(775ms) → down@3.3s(800ms) → right@3.9s(1850ms)
+     [366 ms]
+ok   1-6  clear  3 flips (par 5), tightest  550 ms  right@0.7s(2175ms) → down@1.2s(550ms) → left@2.0s(2325ms)
+          shard  5 flips, tightest  625 ms  right@0.7s(1950ms) → up@1.2s(625ms) → down@2.0s(1275ms) → right@2.6s(900ms) → left@3.5s(1925ms)
+     [837 ms]
+ok   2-1  clear  1 flips (par 3), tightest 1675 ms  right@1.3s(1675ms)
+          shard  3 flips, tightest  950 ms  up@0.8s(1300ms) → right@1.4s(950ms) → down@2.6s(2175ms)
+     [306 ms]
+ok   2-2  clear  3 flips (par 4), tightest  500 ms  up@0.8s(2175ms) → right@1.9s(500ms) → down@3.1s(2175ms)
+          shard  4 flips, tightest  625 ms  right@1.2s(625ms) → up@2.0s(975ms) → right@2.6s(975ms) → down@3.4s(2000ms)
+     [558 ms]
+ok   2-3  clear  3 flips (par 4), tightest  700 ms  right@1.2s(850ms) → up@2.6s(700ms) → left@3.3s(875ms)
+          shard  4 flips, tightest  850 ms  up@0.8s(1275ms) → right@1.4s(850ms) → up@2.5s(1375ms) → left@3.3s(875ms)
+     [537 ms]
+ok   2-4  clear  3 flips (par 5), tightest  575 ms  right@1.7s(575ms) → up@3.0s(850ms) → left@3.6s(625ms)
+          shard  5 flips, tightest  525 ms  left@0.8s(1250ms) → down@1.4s(1550ms) → right@2.6s(525ms) → up@4.0s(1950ms) → left@5.9s(625ms)
+     [1169 ms]
+ok   2-5  clear  6 flips (par 7), tightest  450 ms  right@1.4s(450ms) → down@2.7s(875ms) → left@3.4s(475ms) → down@4.8s(1850ms) → right@6.9s(550ms) → down@8.3s(2025ms)
+          shard  7 flips, tightest  450 ms  right@1.4s(450ms) → down@2.7s(875ms) → left@3.4s(475ms) → down@4.8s(1850ms) → right@6.9s(1400ms) → down@7.4s(750ms) → right@8.2s(1275ms)
+     [63577 ms]
+ok   2-6  clear  3 flips (par 7), tightest  250 ms  right@0.7s(2175ms) → up@1.5s(250ms) → left@2.0s(250ms)
+          shard  7 flips, tightest  250 ms  right@0.7s(2175ms) → up@1.5s(250ms) → left@2.0s(250ms) → down@2.8s(625ms) → left@3.8s(2400ms) → up@4.8s(2475ms) → right@5.6s(2200ms)
+     [361 ms]
+ok   3-1  clear  2 flips (par 4), tightest 1300 ms  right@0.8s(1300ms) → up@1.8s(2025ms)
+          shard  4 flips, tightest  750 ms  left@0.8s(1800ms) → up@1.4s(1075ms) → right@2.0s(750ms) → up@3.0s(1750ms)
+     [358 ms]
+ok   3-2  clear  3 flips (par 5), tightest  975 ms  right@0.8s(1200ms) → down@1.9s(975ms) → left@2.5s(2050ms)
+          shard  5 flips, tightest  975 ms  left@0.8s(1850ms) → up@1.4s(1625ms) → right@2.0s(1025ms) → down@3.2s(975ms) → left@3.8s(2025ms)
+     [535 ms]
+ok   3-3  clear  2 flips (par 4), tightest 1600 ms  right@0.8s(1600ms) → up@2.3s(2325ms)
+          shard  4 flips, tightest 1100 ms  left@0.8s(1100ms) → up@1.4s(1725ms) → right@2.0s(1400ms) → up@3.8s(2325ms)
+     [419 ms]
+ok   3-4  clear  4 flips (par 6), tightest  900 ms  left@0.8s(1175ms) → down@1.4s(925ms) → right@2.0s(900ms) → up@3.1s(1875ms)
+          shard  6 flips, tightest  825 ms  left@0.8s(1225ms) → up@1.4s(950ms) → right@2.0s(1575ms) → down@2.6s(1025ms) → right@3.2s(825ms) → up@4.2s(1875ms)
+     [589 ms]
+ok   3-5  clear  4 flips (par 5), tightest 1025 ms  right@0.8s(1475ms) → up@1.7s(1100ms) → right@2.3s(1025ms) → down@3.3s(2125ms)
+          shard  5 flips, tightest 1025 ms  right@0.8s(1475ms) → up@1.7s(1100ms) → right@2.3s(1025ms) → up@3.3s(1025ms) → down@4.0s(1900ms)
+     [613 ms]
+ok   3-6  clear  2 flips (par 5), tightest 1025 ms  up@0.8s(1025ms) → right@1.4s(1750ms)
+          shard  5 flips, tightest  675 ms  right@0.8s(1325ms) → up@1.8s(1050ms) → left@2.4s(850ms) → up@3.5s(675ms) → right@4.1s(1825ms)
+     [576 ms]
+ok   3-7  clear  3 flips (par 4), tightest 1200 ms  right@0.8s(1200ms) → up@2.0s(1200ms) → right@3.2s(2275ms)
+          shard  4 flips, tightest 1200 ms  right@0.8s(1200ms) → up@2.0s(1250ms) → left@3.2s(1475ms) → right@4.7s(2150ms)
+     [1100 ms]
+ok   4-1  clear  2 flips (par 4), tightest  750 ms  up@0.8s(2275ms) → right@1.3s(750ms)
+          shard  4 flips, tightest  900 ms  up@0.8s(2275ms) → left@2.7s(2375ms) → down@3.2s(900ms) → right@5.1s(2375ms)
+     [4464 ms]
+ok   4-2  clear  3 flips (par 4), tightest 1225 ms  left@0.8s(1225ms) → down@2.8s(1500ms) → right@4.0s(2550ms)
+          shard  4 flips, tightest  650 ms  left@0.8s(1775ms) → up@2.8s(1325ms) → down@4.3s(650ms) → right@5.8s(1825ms)
+     [454 ms]
+ok   4-3  clear  4 flips (par 5), tightest 2275 ms  right@0.8s(2275ms) → up@2.3s(2675ms) → right@3.5s(2400ms) → down@5.0s(2300ms)
+          shard  5 flips, tightest 2200 ms  right@0.8s(2275ms) → up@2.3s(2675ms) → right@3.5s(2400ms) → up@5.0s(2200ms) → down@6.0s(2350ms)
+     [674 ms]
+ok   4-4  clear  2 flips (par 3), tightest  625 ms  right@0.8s(2275ms) → up@1.3s(625ms)
+          shard  3 flips, tightest  700 ms  left@0.8s(2175ms) → right@2.4s(2900ms) → up@2.9s(700ms)
+     [1155 ms]
+ok   4-5  clear  3 flips (par 4), tightest  750 ms  right@0.8s(1300ms) → up@1.3s(750ms) → right@3.3s(2025ms)
+          shard  4 flips, tightest  750 ms  right@0.8s(1350ms) → up@1.3s(750ms) → left@3.3s(1450ms) → right@4.5s(2375ms)
+     [4811 ms]
+ok   5-1  clear  3 flips (par 3), tightest  600 ms  up@1.1s(600ms) → down@2.8s(675ms) → right@3.6s(2175ms)
+          shard  3 flips, tightest  450 ms  up@1.6s(450ms) → down@2.8s(675ms) → right@3.6s(2175ms)
+     [723 ms]
+ok   5-2  clear  4 flips (par 5), tightest  450 ms  up@0.7s(1075ms) → right@1.3s(975ms) → down@2.6s(2025ms) → right@3.1s(450ms)
+          shard  5 flips, tightest  450 ms  up@0.7s(1075ms) → right@1.3s(750ms) → up@2.6s(625ms) → down@3.2s(1825ms) → right@3.9s(450ms)
+     [4571 ms]
+ok   5-3  clear  3 flips (par 5), tightest  600 ms  up@0.8s(2275ms) → right@1.4s(2075ms) → down@1.9s(600ms)
+          shard  5 flips, tightest  650 ms  up@0.8s(1325ms) → right@1.4s(950ms) → left@2.8s(775ms) → right@4.3s(1875ms) → down@4.8s(650ms)
+     [1128 ms]
+ok   5-4  clear  5 flips (par 6), tightest 2025 ms  up@0.8s(2275ms) → down@1.6s(2175ms) → left@2.4s(2025ms) → right@3.2s(2175ms) → down@5.0s(2450ms)
+          shard  6 flips, tightest 2025 ms  up@0.8s(2275ms) → down@1.6s(2175ms) → left@2.4s(2025ms) → right@3.2s(2175ms) → up@5.0s(2650ms) → down@6.0s(2225ms)
+     [735 ms]
+ok   6-1  clear  2 flips (par 2), tightest 1825 ms  right@0.8s(1825ms) → down@2.3s(2550ms)
+          shard  2 flips, tightest 1825 ms  right@0.8s(1825ms) → down@2.3s(2550ms)
+     [255 ms]
+ok   6-2  clear  5 flips (par 6), tightest  775 ms  up@0.8s(1325ms) → right@1.4s(775ms) → left@3.5s(1150ms) → right@5.5s(1525ms) → down@7.0s(2075ms)
+          shard  6 flips, tightest  675 ms  right@0.8s(1700ms) → left@3.0s(1475ms) → down@4.0s(675ms) → left@4.6s(1300ms) → right@6.1s(1575ms) → down@7.6s(2075ms)
+     [1011 ms]
+ok   6-3  clear  7 flips (par 7), tightest 1075 ms  right@1.0s(1075ms) → left@3.3s(2775ms) → down@5.2s(2625ms) → right@6.5s(2275ms) → left@8.7s(2650ms) → right@11.9s(1075ms) → down@14.1s(2775ms)
+          shard  7 flips, tightest 1075 ms  right@1.0s(1075ms) → left@3.3s(2575ms) → down@5.2s(2425ms) → right@6.5s(2275ms) → left@8.7s(2650ms) → right@11.9s(1075ms) → down@14.1s(2775ms)
+     [48701 ms]
+ok   6-4  clear  3 flips (par 4), tightest 1700 ms  right@0.8s(2200ms) → up@2.7s(1700ms) → right@3.3s(1775ms)
+          shard  4 flips, tightest  675 ms  right@0.8s(2200ms) → up@2.7s(1750ms) → left@3.3s(675ms) → right@3.9s(1850ms)
+     [398 ms]
+ok   6-5  clear  3 flips (par 5), tightest  475 ms  right@0.8s(2275ms) → down@1.3s(475ms) → up@1.9s(675ms)
+          shard  5 flips, tightest  250 ms  up@0.8s(2275ms) → down@1.1s(250ms) → right@2.5s(2525ms) → down@3.0s(475ms) → up@3.6s(675ms)
+     [154 ms]
+ok   6-6  clear  6 flips (par 7), tightest  975 ms  right@0.8s(975ms) → down@1.7s(1225ms) → left@2.3s(1050ms) → right@2.9s(1350ms) → down@4.3s(1400ms) → left@4.9s(2025ms)
+          shard  7 flips, tightest  800 ms  right@0.8s(975ms) → down@1.7s(1225ms) → left@2.3s(1050ms) → right@2.9s(1300ms) → up@4.3s(1150ms) → down@4.9s(800ms) → left@5.7s(1975ms)
+     [1019 ms]
+ok   6-7  clear  5 flips (par 7), tightest 1400 ms  right@0.8s(1450ms) → left@2.2s(1400ms) → right@3.5s(1400ms) → left@4.8s(1850ms) → right@6.6s(2650ms)
+          shard  7 flips, tightest  925 ms  right@0.8s(1450ms) → left@2.2s(1400ms) → right@3.5s(1400ms) → left@4.8s(1800ms) → up@6.6s(1525ms) → down@7.5s(925ms) → right@8.4s(2000ms)
+     [977 ms]
+ok   7-1  clear  3 flips (par 6), tightest 1775 ms  right@0.8s(2275ms) → down@2.4s(2225ms) → right@3.0s(1775ms)
+          shard  6 flips, tightest 2125 ms  right@0.8s(2275ms) → down@2.4s(2225ms) → left@3.3s(2125ms) → up@4.3s(2350ms) → down@5.3s(2350ms) → right@6.3s(2350ms)
+     [637 ms]
+ok   7-2  clear  3 flips (par 5), tightest 1775 ms  right@0.8s(2275ms) → down@1.4s(1775ms) → left@3.3s(1875ms)
+          shard  5 flips, tightest 1775 ms  right@0.8s(2275ms) → down@1.4s(1775ms) → up@3.3s(2375ms) → down@4.1s(1825ms) → left@5.0s(1950ms)
+     [266 ms]
+ok   7-3  clear  2 flips (par 3), tightest 1375 ms  up@0.8s(1475ms) → right@1.8s(1375ms)
+          shard  3 flips, tightest 1375 ms  up@0.8s(1475ms) → left@1.8s(2200ms) → right@3.8s(1375ms)
+     [784 ms]
+ok   7-4  clear  3 flips (par 5), tightest  250 ms  right@0.8s(1100ms) → down@1.9s(1825ms) → left@4.4s(250ms)
+          shard  5 flips, tightest  575 ms  right@0.8s(1100ms) → down@1.9s(750ms) → up@2.4s(575ms) → right@3.0s(750ms) → left@3.6s(1825ms)
+     [1169 ms]
+ok   7-5  clear  5 flips (par 8), tightest  625 ms  up@0.8s(1275ms) → right@1.4s(1425ms) → down@2.6s(1400ms) → right@3.3s(625ms) → down@4.2s(1775ms)
+          shard  8 flips, tightest  900 ms  up@0.8s(1275ms) → right@1.4s(1425ms) → down@2.6s(1400ms) → right@3.3s(1050ms) → up@4.2s(1175ms) → left@4.8s(900ms) → right@5.7s(950ms) → down@6.6s(2025ms)
+     [776 ms]
+ok   7-6  clear  6 flips (par 7), tightest  600 ms  right@0.8s(2025ms) → up@2.5s(1575ms) → right@3.1s(600ms) → up@3.8s(600ms) → right@4.4s(675ms) → down@5.0s(1850ms)
+          shard  7 flips, tightest  600 ms  right@0.8s(2025ms) → up@2.5s(1575ms) → right@3.1s(600ms) → up@3.8s(600ms) → right@4.4s(600ms) → up@5.0s(650ms) → down@5.6s(1875ms)
+     [828 ms]
+ok   7-7  clear  6 flips (par 8), tightest  675 ms  right@0.8s(1325ms) → up@1.6s(950ms) → right@2.2s(675ms) → up@3.2s(750ms) → left@3.8s(1325ms) → right@5.1s(2350ms)
+          shard  8 flips, tightest  675 ms  right@0.8s(1325ms) → up@1.6s(950ms) → right@2.2s(675ms) → up@3.2s(750ms) → left@3.8s(1275ms) → up@5.1s(1175ms) → down@5.7s(750ms) → right@6.3s(1875ms)
+     [1031 ms]
+ok   8-1  clear  4 flips (par 6), tightest 1825 ms  up@0.8s(2275ms) → right@1.4s(2025ms) → down@2.4s(1825ms) → right@3.5s(2325ms)
+          shard  6 flips, tightest 1800 ms  up@0.8s(2275ms) → right@1.4s(2025ms) → down@2.4s(1800ms) → up@3.5s(2575ms) → down@4.3s(2150ms) → right@5.1s(2100ms)
+     [604 ms]
+ok   8-2  clear  6 flips (par 7), tightest 2050 ms  up@0.8s(2275ms) → right@1.5s(2175ms) → down@2.7s(2300ms) → left@3.6s(2200ms) → down@5.2s(2050ms) → right@6.5s(2500ms)
+          shard  7 flips, tightest 1950 ms  up@0.8s(2275ms) → right@1.5s(2175ms) → up@2.7s(1950ms) → down@3.4s(2050ms) → left@4.3s(2125ms) → down@5.9s(2050ms) → right@7.2s(2500ms)
+     [1151 ms]
+ok   8-3  clear  2 flips (par 7), tightest 2275 ms  left@0.8s(2275ms) → right@2.0s(2325ms)
+          shard  7 flips, tightest 2275 ms  up@0.8s(2275ms) → left@1.8s(2475ms) → right@3.1s(2425ms) → up@5.0s(2750ms) → left@6.0s(2325ms) → down@7.0s(2400ms) → right@8.5s(2625ms)
+     [822 ms]
+ok   8-4  clear  4 flips (par 5), tightest 2075 ms  right@0.8s(2275ms) → down@2.3s(2425ms) → left@3.1s(2075ms) → right@5.0s(2850ms)
+          shard  5 flips, tightest 2100 ms  right@0.8s(2275ms) → up@2.3s(2625ms) → down@3.1s(2100ms) → left@4.2s(2250ms) → right@6.2s(2900ms)
+     [688 ms]
+ok   8-5  clear  3 flips (par 3), tightest 1200 ms  right@0.8s(1600ms) → up@2.1s(1200ms) → right@2.7s(1775ms)
+          shard  3 flips, tightest 1200 ms  right@0.8s(1600ms) → up@2.1s(1200ms) → right@2.7s(1775ms)
+     [148 ms]
+ok   8-6  clear  4 flips (par 5), tightest 1675 ms  left@3.5s(3000ms) → up@4.5s(1675ms) → right@5.5s(2300ms) → down@7.0s(1900ms)
+          shard  5 flips, tightest 1675 ms  left@3.5s(3000ms) → up@4.5s(1675ms) → right@5.5s(2325ms) → up@7.0s(2000ms) → down@8.0s(2350ms)
+     [909 ms]
+ok   8-7  clear  3 flips (par 5), tightest 2275 ms  right@0.8s(2275ms) → left@2.8s(3000ms) → right@6.2s(3000ms)
+          shard  5 flips, tightest 2250 ms  up@0.8s(2275ms) → right@1.8s(2250ms) → down@3.3s(2975ms) → left@4.3s(2300ms) → right@8.0s(3000ms)
+     [1261 ms]
+
+All 49 levels are human-solvable (clear and three-star routes).

@@ -303,3 +303,9 @@ Applied Physics refinements: Break the Seal (7-1) replaces the long shard
 backtrack with a short return to a stable brake and side-chamber climb. Free
 Transfer (7-2) adds an optional glass vault above the field/ice transfer. Its
 clear route avoids the hatch. Checks run with `node scripts/applied-design.mjs`.
+
+To stress-test every published clear and shard route through the normal controls,
+run `node scripts/human-route-audit.mjs --json /tmp/results.json`. This uses
+240 randomized timing variations per route plus nominal and boundary cases.
+See [the full human-timing audit](docs/human-completion-audit.md) for per-level
+results and limits of automated completion testing.

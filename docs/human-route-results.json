@@ -1,0 +1,747 @@
+{
+  "sourceCommit": "cc828ada9773be88bb134f72d8ef64b2c61e5012",
+  "levels": 49,
+  "trials": 24656,
+  "passed": true,
+  "firstInputMs": 600,
+  "nominalInputGapMs": 300,
+  "jitterMs": 100,
+  "randomSamplesPerRoute": 240,
+  "results": [
+    {
+      "id": "1-1",
+      "name": "Lab 1-1 · Hello",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 245,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      }
+    },
+    {
+      "id": "1-2",
+      "name": "Lab 1-2 · Up Is Down",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "1-3",
+      "name": "Lab 1-3 · Brakes",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "1-4",
+      "name": "Lab 1-4 · Spike Hop",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "1-5",
+      "name": "Lab 1-5 · Look First",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "1-6",
+      "name": "Lab 1-6 · Mid-Air",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "2-1",
+      "name": "Lab 2-1 · First Beam",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 245,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      }
+    },
+    {
+      "id": "2-2",
+      "name": "Lab 2-2 · Safe Harbour",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "2-3",
+      "name": "Lab 2-3 · Cross Fire",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "2-4",
+      "name": "Lab 2-4 · Sprint",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "2-5",
+      "name": "Lab 2-5 · Gauntlet",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "2-6",
+      "name": "Lab 2-6 · Wrong Turn",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-1",
+      "name": "Lab 3-1 · Lean On It",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-2",
+      "name": "Lab 3-2 · Step Up",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-3",
+      "name": "Lab 3-3 · Plate & Door",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-4",
+      "name": "Lab 3-4 · Shield",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-5",
+      "name": "Lab 3-5 · Block the Beam",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-6",
+      "name": "Lab 3-6 · Heavy Lifting",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "3-7",
+      "name": "Lab 3-7 · Two Plates",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "4-1",
+      "name": "Lab 4-1 · Lag",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "4-2",
+      "name": "Lab 4-2 · Catch",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "4-3",
+      "name": "Lab 4-3 · Anchor",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "4-4",
+      "name": "Lab 4-4 · Stagger",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      }
+    },
+    {
+      "id": "4-5",
+      "name": "Lab 4-5 · Last Word",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "5-1",
+      "name": "Lab 5-1 · Conveyor",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      }
+    },
+    {
+      "id": "5-2",
+      "name": "Lab 5-2 · Bounce",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "5-3",
+      "name": "Lab 5-3 · Slip",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "5-4",
+      "name": "Lab 5-4 · Shatter",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-1",
+      "name": "Lab 6-1 · Updraft",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-2",
+      "name": "Lab 6-2 · Lift Shafts",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-3",
+      "name": "Lab 6-3 · Systems Check",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-4",
+      "name": "Lab 6-4 · Local Anchor",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-5",
+      "name": "Lab 6-5 · Between the Teeth",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-6",
+      "name": "Lab 6-6 · Return Ticket",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "6-7",
+      "name": "Lab 6-7 · Step by Step",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-1",
+      "name": "Lab 7-1 · Break the Seal",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-2",
+      "name": "Lab 7-2 · Free Transfer",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-3",
+      "name": "Lab 7-3 · Last Call",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-4",
+      "name": "Lab 7-4 · Bank Shot",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-5",
+      "name": "Lab 7-5 · Special Delivery",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 259,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-6",
+      "name": "Lab 7-6 · Final Assembly",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "7-7",
+      "name": "Lab 7-7 · One Crate, Two Jobs",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 259,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-1",
+      "name": "Lab 8-1 · Crate Elevator",
+      "revision": 3,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-2",
+      "name": "Lab 8-2 · Bridge Loan",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 255,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-3",
+      "name": "Lab 8-3 · Wrong-Way Delivery",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 247,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 257,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-4",
+      "name": "Lab 8-4 · Delayed Relay",
+      "revision": 2,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-5",
+      "name": "Lab 8-5 · Momentum Shortcut",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-6",
+      "name": "Lab 8-6 · Take My Place",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 251,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    },
+    {
+      "id": "8-7",
+      "name": "Lab 8-7 · Double Booking",
+      "revision": 1,
+      "clear": {
+        "passed": true,
+        "trials": 249,
+        "failure": null
+      },
+      "shard": {
+        "passed": true,
+        "trials": 253,
+        "failure": null
+      }
+    }
+  ]
+}
