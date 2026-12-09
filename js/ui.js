@@ -3,6 +3,7 @@
 // rendered into the same HDR buffer as the game, so it gets the same bloom and
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
+import { circuitState } from "./circuit.js";
 import { worldCompletion } from "./worlds.js";
 import { HINTS } from "./hints.js";
 import { unlockedLevels } from "./progression.js";
@@ -977,7 +978,9 @@ export class UI {
         this.failureText.set(cause + "\n" + detail);
         this.failurePanel.resize(Math.min(this.vw / this.hudScale - 0.8, this.failureText.w + 0.8), this.failureText.h + 0.5);
       } else {
-        let status = g.level.plates?.length ? `CIRCUIT ${g._activePlates.size}/${g.level.plates.length}  HOLD ALL PLATES` : "";
+        const circuit = circuitState(g);
+        let status = circuit?.text || "";
+        this.machineText.setColor(circuit?.ready ? 0x7cebde : GOLD, 1);
         let delay = 0;
         for (const o of g.dynObjs) if (o.pendingGravity) delay = Math.max(delay, o.desyncTimer);
         if (delay > 0) status += (status ? "\n" : "") + `OBJECT FLIP IN ${(Math.ceil(delay * 10) / 10).toFixed(1)}s`;

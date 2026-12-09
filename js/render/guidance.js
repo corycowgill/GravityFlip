@@ -1,5 +1,6 @@
 // Readable machinery cues and optional practice aids.
 import * as THREE from "three";
+import { CircuitFeedback } from "../circuit.js";
 import { TILE, COLS, ROWS } from "../tiles.js";
 import { wx, wy } from "./levelview.js";
 
@@ -13,6 +14,7 @@ export class Guidance {
     this.red = new THREE.Color(0xff5c6b);
     this.field = new THREE.Color(0xe388ff);
     this.dim = new THREE.Color(0x40506a);
+    this.trace = new THREE.Color();
     this.circle = Array.from({ length: 33 }, (_, i) => {
       const angle = Math.PI / 2 + i * Math.PI / 16;
       return [Math.cos(angle), Math.sin(angle)];
@@ -41,7 +43,7 @@ export class Guidance {
     this.lines.frustumCulled = false;
     this.group.add(this.lines);
     this.previewClock = 0;
-    this.wires = [];
+    this.circuit = new CircuitFeedback();
   }
 
   _segment(ax, ay, bx, by, color, z = 0.8) {
@@ -119,33 +121,44 @@ export class Guidance {
       this.ghost.visible = game.elapsed <= samples.at(-1)[0] + 0.15;
     }
 
-    // Circuit geometry is static for a room. Its active color changes with the plates.
-    if (this.wireLevel !== game.level || this.plateCount !== game.level.plates?.length) {
-      this.wireLevel = game.level; this.plateCount = game.level.plates?.length;
-      this.wires.length = 0;
-      for (const plate of game.level.plates || []) {
-        const ax = wx((plate % COLS + 0.5) * TILE), ay = wy((Math.floor(plate / COLS) + 0.5) * TILE);
-        for (const door of game.level.doors || []) {
-          const bx = wx((door % COLS + 0.5) * TILE), by = wy((Math.floor(door / COLS) + 0.5) * TILE);
-          this.wires.push({ plate, ax, ay, bx, by, active: game._activePlates.has(plate), pulse: 0 });
+    // A brief trace explains changes; steady brackets show the shared gate state.
+    const circuit = this.circuit.update(game, dt);
+    this.count = 0;
+    if (circuit) {
+      for (const plate of circuit.plates) {
+        const x = wx((plate % COLS + .5) * TILE), y = wy((Math.floor(plate / COLS) + .5) * TILE);
+        const active = game._activePlates.has(plate);
+        const color = active ? (circuit.ready ? this.green : this.amber) : this.dim;
+        this._ring(x, y, .34, 1, color);
+        if (active) {
+          this._segment(x - .16, y, x - .03, y - .12, color);
+          this._segment(x - .03, y - .12, x + .2, y + .15, color);
+        }
+        if (this.circuit.pulse > 0) for (const door of circuit.doors) {
+          const dx = (door.left + door.right) / 2 - COLS / 2;
+          const dy = ROWS / 2 - (door.top + door.bottom) / 2;
+          this.trace.copy(color).multiplyScalar(this.circuit.pulse / .8);
+          this._segment(x, y, x, dy, this.trace);
+          this._segment(x, dy, dx, dy, this.trace);
         }
       }
-    }
-    this.count = 0;
-    for (const wire of this.wires) {
-      const active = game._activePlates.has(wire.plate);
-      if (active !== wire.active) { wire.active = active; wire.pulse = 0.7; }
-      if (!game.paused && game.state === "play") wire.pulse = Math.max(0, wire.pulse - dt);
-      const color = wire.pulse > 0 ? (active ? this.green : this.amber) : active ? this.green : this.dim;
-      this._segment(wire.ax, wire.ay, wire.ax, wire.by, color);
-      this._segment(wire.ax, wire.by, wire.bx, wire.by, color);
-      if (wire.pulse > 0) {
-        const vertical = Math.abs(wire.by - wire.ay), horizontal = Math.abs(wire.bx - wire.ax);
-        const travel = (1 - wire.pulse / 0.7) * (vertical + horizontal);
-        const x = travel <= vertical ? wire.ax : wire.ax + Math.sign(wire.bx - wire.ax) * (travel - vertical);
-        const y = travel <= vertical ? wire.ay + Math.sign(wire.by - wire.ay) * travel : wire.by;
-        this._ring(x, y, 0.12, 1, color);
-        this._ring(wire.bx, wire.by, 0.5 + wire.pulse * 0.3, 1, color);
+      for (const door of circuit.doors) {
+        const left = door.left - COLS / 2 - .12, right = door.right - COLS / 2 + .12;
+        const top = ROWS / 2 - door.top + .12, bottom = ROWS / 2 - door.bottom - .12;
+        const color = circuit.ready ? this.green : circuit.pressed ? this.amber : this.dim;
+        const arm = .2 + .1 * this.circuit.pulse / .8;
+        for (const [x,sx] of [[left,1],[right,-1]]) for (const [y,sy] of [[top,-1],[bottom,1]]) {
+          this._segment(x, y, x + sx * arm, y, color);
+          this._segment(x, y, x, y + sy * arm, color);
+        }
+        // One slot per plate. Filled slots match pressed plates; empty slots are outlines.
+        circuit.plates.forEach((plate,i) => {
+          const x = (left + right) / 2 + (i - (circuit.total - 1) / 2) * .3, y = top + .2;
+          this._segment(x - .1, y - .06, x + .1, y - .06, color);
+          this._segment(x - .1, y + .06, x + .1, y + .06, color);
+          if (game._activePlates.has(plate)) this._segment(x - .1, y, x + .1, y, color);
+          else { this._segment(x - .1, y - .06, x - .1, y + .06, color); this._segment(x + .1, y - .06, x + .1, y + .06, color); }
+        });
       }
     }
     for (const o of game.dynObjs) {

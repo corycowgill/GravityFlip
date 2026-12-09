@@ -23,8 +23,12 @@ and can earn clear/shard stars. Restart for the par star and personal bests.
 After a failed flip, the room freezes with a cause label and a marker at the
 failure location. Undo stays available until you choose it or retry. Tap RETRY,
 press R / Enter, or use gamepad A for a fresh attempt. A death before the first
-flip still retries automatically. Plate connections pulse when their state
-changes; the HUD shows how many plates are held. Delayed objects show a timer
+flip still retries automatically. Plate connections briefly trace when their state
+changes, then fade. Door-frame brackets and one slot per plate show partial
+and complete circuits. Pressed plates have check marks: amber while waiting
+for other plates, teal when all are held. The HUD reports plates remaining
+and distinguishes opening, open and closing gates. Circuit changes use no
+particle bursts or camera shake. Delayed objects show a timer
 and their pending direction, and gravity fields have fixed direction markers.
 
 H or HINT opens progressive clues with the game paused. The pause menu also
@@ -286,3 +290,5 @@ Plate handoff and paired-delivery checks run with `node scripts/shared-duty.mjs`
 Campaign pacing and bounded shortcut checks run with `node scripts/difficulty-curve.mjs --probe`.
 See [the campaign review](docs/difficulty-review.md) for findings, retained alternate
 solutions, the route inventory and limits of the audit.
+
+Circuit presentation state and reset checks run with `node scripts/circuit-feedback.mjs`.

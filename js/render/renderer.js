@@ -428,21 +428,8 @@ export class Renderer3D {
         this.shake(0.25);
         break;
       }
-      case "plate": {
-        const px = e.gx + 0.5 - COLS / 2, py = ROWS / 2 - e.gy - 0.5;
-        if (e.on) {
-          P.cone(px, py - 0.35, 0, 0, 1, 2.4, 22, 6, 0.5, [0xff8aff, WHITE], 0.13);
-          this.rings.spawn(px, py - 0.4, 0.2, 2, 0.4, 0xff8aff, { rotX: 1.2 });
-        }
-        break;
-      }
-      case "door": {
-        for (const d of this.view.doors) {
-          P.burst(d.x, d.y, 0.4, 10, 4, 0.45, e.open ? [GOLD, WHITE] : [0xff9a5c, GOLD], 0.1);
-        }
-        if (this.view.doors.length) this.shake(0.12);
-        break;
-      }
+      // Circuit changes use restrained guidance outlines, with no particle burst or shake.
+      case "plate": case "door": break;
       case "laserOn": case "laserOff": {
         const lv = this.view.lasers.find(l => l.def === e.laser || (l.def.x1 === e.laser.x1 && l.def.y1 === e.laser.y1 && l.def.x2 === e.laser.x2 && l.def.y2 === e.laser.y2));
         if (!lv) break;
@@ -606,7 +593,8 @@ export class Renderer3D {
       const on = game._activePlates.has(pl.i);
       pl.press = damp(pl.press, on ? 1 : 0, 18, dt);
       pl.button.position.y = pl.y - pl.press * 0.05;
-      pl.glow.emissiveIntensity = 2 + pl.press * 7 + Math.sin(this.time * 4) * 0.5;
+      pl.glow.emissive.setHex(on ? (game.doorAnimTarget ? 0x7cebde : 0xffd16d) : 0x925a8c);
+      pl.glow.emissiveIntensity = 1.4 + pl.press * 1.1;
     }
     const da = game.doorAnim;
     for (const d of view.doors) {
@@ -614,7 +602,7 @@ export class Renderer3D {
       if (d.horiz) { d.mesh.scale.set(1, 1, 1); d.mesh.scale.y = k; d.mesh.position.x = d.x - (1 - k) * 0.5; }
       else { d.mesh.scale.set(1, k, 1); d.mesh.position.y = d.y + (1 - k) * 0.5; }
       d.mesh.position.z = -da * 0.2;
-      for (const g of d.glow) g.emissiveIntensity = 4 - da * 3.2 + (game.doorAnimTarget ? 0 : Math.sin(this.time * 3 + d.gy) * 0.6);
+      for (const g of d.glow) g.emissiveIntensity = 2 - da * 1.2;
     }
     for (const sh of view.shards) {
       sh.group.visible = game.level.grid[sh.i] === T.SHARD;
