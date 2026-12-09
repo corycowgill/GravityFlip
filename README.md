@@ -292,3 +292,9 @@ See [the campaign review](docs/difficulty-review.md) for findings, retained alte
 solutions, the route inventory and limits of the audit.
 
 Circuit presentation state and reset checks run with `node scripts/circuit-feedback.mjs`.
+
+The revised Anchor (4-3) places its optional shard beyond the delivery gate,
+with a safe stop before choosing an ascent or the exit descent. Shatter (5-4)
+adds a separate glass hatch on the shard route; the clear route bypasses it.
+Both preserve old medals and use revised times and ghosts. Checks run with
+`node scripts/midgame-design.mjs`.

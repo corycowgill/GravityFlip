@@ -101,10 +101,11 @@ export const HINTS = {
     "For three stars, begin LEFT then UP. Use the safe stops to plan the return."
   ],
   "4-3": [
-    "Spheres ignore your flips. They only ever fall down.",
-    "The sphere stays under downward gravity. Send it into the shaft above the plate.",
-    "For a three-star route, start with UP then DOWN. Bring the shard back to the exit."
+    "The sphere ignores your flips. You can push it sideways, but it always falls down.",
+    "Send it RIGHT into its drop shaft and wait for the plate. Climb UP, then cross RIGHT through the open gate.",
+    "At the far wall, descend DOWN to clear. For the shard, climb UP into the high pocket first, then descend DOWN to the exit."
   ],
+
   "4-4": [
     "The crate shields you \u2014 until it catches up. Don't linger.",
     "Line up below the shielded crossing, then climb while the crate is still in place.",
@@ -131,10 +132,11 @@ export const HINTS = {
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "5-4": [
-    "Glass breaks if you hit it fast enough. No room for a run-up? Make some.",
-    "A short fall cannot break glass. Find more room to accelerate before the impact.",
-    "For a three-star route, start with UP then DOWN. Bring the shard back to the exit."
+    "The first glass floor needs speed. Climb before dropping onto it.",
+    "Start UP, then DOWN through the first seal. Retreat LEFT for a run-up, then go RIGHT through the second wall.",
+    "The far wall is a safe stop. Drop DOWN to clear, or climb UP through the crystal hatch before descending DOWN for all three stars."
   ],
+
   "6-1": [
     "Ride the field through the shard. Where does your chosen gravity resume?",
     "The rightward fall becomes a rising arc through the field. Let that arc carry you through the shard before turning down.",

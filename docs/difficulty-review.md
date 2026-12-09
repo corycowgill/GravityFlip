@@ -47,6 +47,10 @@ Run `node scripts/difficulty-curve.mjs --probe` to repeat the review probes.
 Run it with `--report` for the current route inventory below. Directions are
 U (up), R (right), D (down), and L (left); a direction sequence alone omits timing.
 
+The inventory also reflects the later Anchor delivery detour and Shatter
+second-hatch refinements. Their mechanism checks are in
+`scripts/midgame-design.mjs`.
+
 ## Route inventory
 
 | Lab | Clear | Shard | Par |
@@ -72,13 +76,13 @@ U (up), R (right), D (down), and L (left); a direction sequence alone omits timi
 | 3-7 | R U R | R U L R | 4 |
 | 4-1 | U R | U L D R | 4 |
 | 4-2 | L D R | L U D R | 4 |
-| 4-3 | R U R | U D R U R | 5 |
+| 4-3 | R U R D | R U R U D | 5 |
 | 4-4 | R U | L R U | 3 |
 | 4-5 | R U R | R U L R | 4 |
 | 5-1 | U D R | U D R | 3 |
 | 5-2 | U R D R | U R U D R | 5 |
 | 5-3 | U R D | U R L R D | 5 |
-| 5-4 | U D L R | U D L U R D | 6 |
+| 5-4 | U D L R D | U D L R U D | 6 |
 | 6-1 | R D | R D | 2 |
 | 6-2 | U R L R D | R L D L R D | 6 |
 | 6-3 | R L D R L R D | R L D R L R D | 7 |
