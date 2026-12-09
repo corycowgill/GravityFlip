@@ -316,3 +316,8 @@ make Double Booking's shielded crossing part of the escape, and let Bank Shot's
 shard vault open a faster glass-floor return. World 6 and World 8 finales now
 require the player to participate in the machinery. Run
 `node scripts/interactive-design.mjs`; see [design notes](docs/interactive-levels.md).
+
+Rendering now resizes buffers only when needed, reuses unchanged guidance
+geometry, caches circuit labels, and runs bloom at reduced resolution while
+keeping scene/HUD resolution intact. See [performance measurements](docs/render-performance.md)
+and run `node scripts/render-performance.mjs` for cache regression checks.

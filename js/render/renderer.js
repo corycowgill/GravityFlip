@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { ScaledBloomPass } from "./ScaledBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -147,7 +147,7 @@ export class Renderer3D {
     this.uiPass.clear = false; this.uiPass.clearDepth = true; this.uiPass.enabled = false;
     this.composer.addPass(this.uiPass);
     this.composer.addPass(new ShaderPass(SanitizeShader));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), BLOOM, 0.22, 1.15);
+    this.bloom = new ScaledBloomPass(new THREE.Vector2(size.x, size.y), BLOOM, 0.22, 1.15);
     this.composer.addPass(this.bloom);
     this.final = new ShaderPass(FinalShader);
     this.composer.addPass(this.final);
@@ -240,10 +240,16 @@ export class Renderer3D {
     this.w = w; this.h = h;
     this.pixelRatio = Math.min(this.pixelRatio, this._maxPixelRatio());
     if (changed) { this._slowFrames = 0; this._fastFrames = 0; this._qualityCooldown = 1; }
-    this.renderer.setPixelRatio(this.pixelRatio);
-    this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(this.pixelRatio);
-    this.composer.setSize(w, h);
+    if (changed || this.bufferRatio !== this.pixelRatio) {
+      this.renderer.setDrawingBufferSize(w, h, this.pixelRatio);
+      this.bufferRatio = this.pixelRatio;
+      // Composer uses physical pixels at ratio 1: resize its targets just once.
+      const bw = Math.floor(w * this.pixelRatio), bh = Math.floor(h * this.pixelRatio);
+      if (this.bufferWidth !== bw || this.bufferHeight !== bh) {
+        this.composer.setSize(bw, bh);
+        this.bufferWidth = bw; this.bufferHeight = bh;
+      }
+    }
     this.camera.aspect = w / h;
     // Pull the camera back until the open part of the room (plus a border
     // of plating) fits. Small rooms get a closer, more dramatic view.

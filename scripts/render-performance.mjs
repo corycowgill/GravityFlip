@@ -1,0 +1,10 @@
+import assert from'node:assert/strict';import{Game}from'../js/game.js';import{LEVELS}from'../js/levels.js';import{GeometryCache}from'../js/render/geometry-cache.js';import{circuitState,CircuitFeedback}from'../js/circuit.js';
+const g=new Game();g.load(LEVELS.find(l=>l.id==='8-7'));const cache=new GeometryCache(),fx=new CircuitFeedback();
+const state=circuitState(g);assert.strictEqual(circuitState(g),state,'Unchanged circuits reuse state and text');assert(cache.dirty(g,state,0));for(let i=0;i<240;i++)assert(!cache.dirty(g,circuitState(g),0));
+g.dynObjs[0].x+=1;assert(cache.dirty(g,circuitState(g),0));assert(!cache.dirty(g,circuitState(g),0));
+g.lasers[0].active=!g.lasers[0].active;assert(cache.dirty(g,circuitState(g),0));
+g.dynObjs[1].pendingGravity={x:1,y:0};g.dynObjs[1].desyncTimer=.5;assert(cache.dirty(g,circuitState(g),0));g.dynObjs[1].desyncTimer=.4;assert(cache.dirty(g,circuitState(g),0));
+const plates=state.plates;g._activePlates=new Set([plates[0]]);const a=circuitState(g);assert(cache.dirty(g,a,0));g._activePlates=new Set([plates[1]]);const b=circuitState(g);assert.equal(a.pressed,b.pressed);assert.notEqual(a.signature,b.signature);assert(cache.dirty(g,b,0),'Plate identity changes still redraw at equal counts');
+fx.update(g,0);g._activePlates=new Set(plates);fx.update(g,.01);assert.equal(fx.pulse,.8);assert(cache.dirty(g,circuitState(g),fx.pulse));fx.update(g,.1);assert(cache.dirty(g,circuitState(g),fx.pulse));
+g.state='dead';g.deathInfo={x:100,y:100};assert(cache.dirty(g,circuitState(g),0));assert(!cache.dirty(g,circuitState(g),0));g.restart();assert(cache.dirty(g,circuitState(g),0));
+console.log('240 idle frames reuse guidance; moving weights, laser state, delayed flips, plate identity, pulses, death and restart invalidate correctly.');

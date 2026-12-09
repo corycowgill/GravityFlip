@@ -1,0 +1,92 @@
+{
+  "method": "Headless Chromium software rendering; fixed DPR 1; 8-7 at rest; frame(false) CPU samples exclude GPU drawing. Counts compare the same viewport and main-buffer size. Not a physical-device FPS measurement.",
+  "baselineCommit": "56bd60cfec511ff6eca1a763b4fabd8aab572cc2",
+  "before": [
+    {
+      "size": {
+        "width": 1000,
+        "height": 650
+      },
+      "cpuSamplesMs": [
+        0.04624999999990299,
+        0.04208333333323632,
+        0.02124999999990299,
+        0.03333333333333333,
+        0.01916666666705472
+      ],
+      "geometryUploadsPer240IdleFrames": 240,
+      "composerResizesFor10IdenticalCalls": 20,
+      "bloomPixels": 596010,
+      "buffer": [
+        1000,
+        650
+      ],
+      "drawCalls": 149
+    },
+    {
+      "size": {
+        "width": 390,
+        "height": 844
+      },
+      "cpuSamplesMs": [
+        0.05458333333323632,
+        0.0375,
+        0.04499999999970896,
+        0.035000000000097016,
+        0.03374999999990299
+      ],
+      "geometryUploadsPer240IdleFrames": 240,
+      "composerResizesFor10IdenticalCalls": 20,
+      "bloomPixels": 301966,
+      "buffer": [
+        390,
+        844
+      ],
+      "drawCalls": 149
+    }
+  ],
+  "after": [
+    {
+      "size": {
+        "width": 1000,
+        "height": 650
+      },
+      "cpuSamplesMs": [
+        0.061666666666860694,
+        0.038333333333139305,
+        0.03666666666686069,
+        0.08166666666656966,
+        0.035000000000097016
+      ],
+      "geometryUploadsPer240IdleFrames": 0,
+      "composerResizesFor10IdenticalCalls": 0,
+      "bloomPixels": 335522,
+      "buffer": [
+        1000,
+        650
+      ],
+      "drawCalls": 149
+    },
+    {
+      "size": {
+        "width": 390,
+        "height": 844
+      },
+      "cpuSamplesMs": [
+        0.04291666666637563,
+        0.06333333333362437,
+        0.04541666666676368,
+        0.020416666666278616,
+        0.020000000000194026
+      ],
+      "geometryUploadsPer240IdleFrames": 0,
+      "composerResizesFor10IdenticalCalls": 0,
+      "bloomPixels": 171169,
+      "buffer": [
+        390,
+        844
+      ],
+      "drawCalls": 149
+    }
+  ]
+}

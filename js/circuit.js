@@ -16,17 +16,20 @@ export function circuitState(game){
   room={plates,doors};rooms.set(level,room);
  }
  if(!room.plates.length)return null;
- const pressed=room.plates.reduce((n,i)=>n+Number(game._activePlates.has(i)),0),total=room.plates.length;
+ let pressed=0,signature='';
+ for(const plate of room.plates){const on=game._activePlates.has(plate);pressed+=Number(on);signature+=on?'1':'0';}
+ const total=room.plates.length;
  const ready=pressed===total,open=room.doors.length>0&&room.doors.every(d=>d.cells.every(i=>level.grid[i]!==T.DOOR));
  const phase=ready?(open?'OPEN':'OPENING'):(open?'CLOSING':`${total-pressed} MORE`);
- return {...room,pressed,total,ready,open,text:`PLATES ${pressed}/${total}  |  ${phase}`};
+ if(room.state?.signature===signature&&room.state.open===open)return room.state;
+ return room.state={plates:room.plates,doors:room.doors,signature,pressed,total,ready,open,text:`PLATES ${pressed}/${total}  |  ${phase}`};
 }
 export class CircuitFeedback{
- constructor(){this.level=null;this.active=new Set();this.pulse=0;this.time=0;}
+ constructor(){this.level=null;this.signature=null;this.pulse=0;this.time=0;}
  update(game,dt){
   const state=circuitState(game);
-  if(this.level!==game.level||game.elapsed<this.time){this.level=game.level;this.active=new Set(game._activePlates);this.pulse=0;}
-  else if(this.active.size!==game._activePlates.size||[...this.active].some(i=>!game._activePlates.has(i))){this.active=new Set(game._activePlates);this.pulse=.8;}
+  if(this.level!==game.level||game.elapsed<this.time){this.level=game.level;this.signature=state?.signature;this.pulse=0;}
+  else if(this.signature!==state?.signature){this.signature=state?.signature;this.pulse=.8;}
   else if(!game.paused&&game.state==='play')this.pulse=Math.max(0,this.pulse-dt);
   this.time=game.elapsed;return state;
  }

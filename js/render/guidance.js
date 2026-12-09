@@ -1,5 +1,6 @@
 // Readable machinery cues and optional practice aids.
 import * as THREE from "three";
+import { GeometryCache } from "./geometry-cache.js";
 import { CircuitFeedback } from "../circuit.js";
 import { TILE, COLS, ROWS } from "../tiles.js";
 import { wx, wy } from "./levelview.js";
@@ -44,6 +45,7 @@ export class Guidance {
     this.group.add(this.lines);
     this.previewClock = 0;
     this.circuit = new CircuitFeedback();
+    this.geometryCache = new GeometryCache();
   }
 
   _segment(ax, ay, bx, by, color, z = 0.8) {
@@ -123,6 +125,7 @@ export class Guidance {
 
     // A brief trace explains changes; steady brackets show the shared gate state.
     const circuit = this.circuit.update(game, dt);
+    if (!this.geometryCache.dirty(game, circuit, this.circuit.pulse)) return;
     this.count = 0;
     if (circuit) {
       for (const plate of circuit.plates) {
