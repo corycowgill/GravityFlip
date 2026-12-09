@@ -153,14 +153,14 @@ export const HINTS = {
     "For three stars, begin RIGHT then LEFT. Use the safe stops to plan the return."
   ],
   "7-1": [
-    "What happens to the weight when the glass goes?",
-    "The glass supports a sphere. Break it and the sphere can reach the plate below.",
-    "For a three-star route, start with RIGHT then DOWN. Bring the shard back to the exit."
+    "The glass supports the weight. Where will it land when that support breaks?",
+    "Go RIGHT through the seal, wait for the weight to reach its plate, then descend DOWN on the far side. RIGHT leads straight to the exit.",
+    "For the shard, turn LEFT from the lower landing. The new wall catches you below the side chamber. Climb UP, return DOWN, then leave RIGHT."
   ],
   "7-2": [
-    "How far can one flip carry you?",
-    "The sideways field feeds an ice runway. Keep down selected and let momentum work.",
-    "For a three-star route, start with RIGHT then DOWN. Bring the shard back to the exit."
+    "The sideways field feeds an ice runway. Keep DOWN selected and let momentum carry you.",
+    "The lower landing lets you stop before choosing the exit or the glass vault. LEFT clears the room.",
+    "For the shard, climb UP from the lower right landing through the glass hatch. Collect the crystal, return DOWN, then leave LEFT."
   ],
   "7-3": [
     "The beam has a rhythm. The crate waits for your signal.",

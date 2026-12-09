@@ -51,6 +51,10 @@ The inventory also reflects the later Anchor delivery detour and Shatter
 second-hatch refinements. Their mechanism checks are in
 `scripts/midgame-design.mjs`.
 
+The Applied Physics refinements replace Break the Seal's long shard return
+with a short brake-and-climb detour and add Free Transfer's optional glass vault.
+See `scripts/applied-design.mjs` for mechanism checks.
+
 ## Route inventory
 
 | Lab | Clear | Shard | Par |
@@ -90,7 +94,7 @@ second-hatch refinements. Their mechanism checks are in
 | 6-5 | R D U | U D R D U | 5 |
 | 6-6 | R D L R D L | R D L R U D L | 7 |
 | 6-7 | R L R L R | R L R L U D R | 7 |
-| 7-1 | R D R | R D L R | 4 |
+| 7-1 | R D R | R D L U D R | 6 |
 | 7-2 | R D L | R D U D L | 5 |
 | 7-3 | U R | U L R | 3 |
 | 7-4 | R D L | R D U R L | 5 |

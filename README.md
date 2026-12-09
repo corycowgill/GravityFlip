@@ -298,3 +298,8 @@ with a safe stop before choosing an ascent or the exit descent. Shatter (5-4)
 adds a separate glass hatch on the shard route; the clear route bypasses it.
 Both preserve old medals and use revised times and ghosts. Checks run with
 `node scripts/midgame-design.mjs`.
+
+Applied Physics refinements: Break the Seal (7-1) replaces the long shard
+backtrack with a short return to a stable brake and side-chamber climb. Free
+Transfer (7-2) adds an optional glass vault above the field/ice transfer. Its
+clear route avoids the hatch. Checks run with `node scripts/applied-design.mjs`.
