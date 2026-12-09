@@ -62,16 +62,16 @@ const FULL = "##############################";
 
 export const LEVELS = [
   // ====================================================== WORLD 1: BASICS
-  lvl("1-1", "Hello", "Swipe RIGHT. Gravity goes where you point.", 3, [
+  lvl("1-1", "Hello", "RIGHT makes the right wall your floor. Watch yourself fall sideways.", 3, [
     "##################",
     "#.......*........#",
     "#................#",
-    "#................#",
-    "#................#",
     "#.@.............E#",
+    "#.#..............#",
+    "#................#",
     "##################",
-  ]),
-  lvl("1-2", "Up Is Down", "Any wall can be the floor. The exit is on the ceiling.", 5, [
+  ], { revision: 2 }),
+  lvl("1-2", "Up Is Down", "Now change gravity UP. The ceiling becomes your floor.", 5, [
     "####################",
     "#.........*#......E#",
     "#..........#.......#",

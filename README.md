@@ -326,3 +326,10 @@ The transform follow-up skips local-pointer work for cold buttons, reuses screen
 lists, and retains baked asset-part matrices while animating their parent groups.
 [Measured operation counts](docs/transform-performance-results.json) are included
 with the performance notes; they are not physical-device FPS claims.
+
+Gravity is now the primary HUD readout; elapsed time appears below it. A
+world-aligned arrow beside the player shows the current force. Tutorial wall
+marks identify the selected floor, and local fields use a separate FIELD
+direction label and purple arrow. The first room starts on an elevated ledge
+so choosing RIGHT visibly produces a sideways fall. Checks run with
+`node scripts/gravity-clarity.mjs`.

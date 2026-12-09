@@ -1,8 +1,8 @@
 // Reveal one step at a time, only when the player asks.
 export const HINTS = {
   "1-1": [
-    "Swipe RIGHT. Gravity goes where you point.",
-    "Reach the right wall first. The shard asks you to take the ceiling route.",
+    "Choose RIGHT: gravity changes, and you fall toward the right wall.",
+    "The cyan wall marks show your new floor. For the shard, change gravity UP before falling RIGHT.",
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "1-2": [

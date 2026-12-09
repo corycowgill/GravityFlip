@@ -3,6 +3,7 @@
 // rendered into the same HDR buffer as the game, so it gets the same bloom and
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
+import { gravityCue } from "./gravity-cue.js";
 import { circuitState } from "./circuit.js";
 import { worldCompletion } from "./worlds.js";
 import { HINTS } from "./hints.js";
@@ -166,7 +167,7 @@ export class UI {
     t.add(this.wGrav, this.wFlip, this.wLab);
     this.flipTarget = 0; this.flipClock = 0;
     s.add(t, 0, "pop");
-    this.tagline = s.add(new Text(f, { size: 0.36, text: "Rotate the world. Don't fall apart.", color: 0xb9c7e6 }), 0.18);
+    this.tagline = s.add(new Text(f, { size: 0.36, text: "Flip gravity. Every wall is a floor.", color: 0xb9c7e6 }), 0.18);
     this.menuStars = new THREE.Group();
     this.menuStarIcon = new Icon(ICON.star, { size: 0.34, color: GOLD, boost: 1.6 });
     this.menuStarText = new Text(f, { face: "display", size: 0.24, color: GOLD, boost: 1.4, align: "left", track: 0.08 });
@@ -517,7 +518,8 @@ export class UI {
     const f = this.font;
     const s = this.screens.hud = new Screen("hud", { modal: false });
     this.hudPlate = s.add(new Panel({ w: 3.3, h: 1.5, cut: 0.34, fillA: 0.5, boost: 0.9, glow: 0.25, border: 0.022 }), 0, "fade");
-    this.hudTimer = s.add(new Text(f, { face: "display", size: 0.5, text: "0.00", color: INK, boost: 1.35, mono: true, track: 0.04 }), 0, "fade");
+    this.hudDirection = s.add(new Text(f, { face: "display", size: 0.4, text: "DOWN", color: INK, boost: 1.35, mono: true, track: 0.04 }), 0, "fade");
+    this.hudGravityLabel = s.add(new Text(f, { face: "display", size: 0.13, text: "GRAVITY", color: CYAN, track: 0.12 }), 0, "fade");
     this.hudFlips = s.add(new Text(f, { face: "display", size: 0.2, text: "FLIPS 0 / 0", color: 0xa9b8d8, mono: true, track: 0.12 }), 0, "fade");
     this.hudShard = s.add(new Icon(ICON.shard, { size: 0.3, color: 0x7a8aa8, solid: 0 }), 0, "fade");
     this.hudBest = s.add(new Text(f, { face: "display", size: 0.16, color: DIM, mono: true, track: 0.16 }), 0, "fade");
@@ -546,7 +548,8 @@ export class UI {
     const top = VH / 2 - this.safeTop, L = -vw / 2 + this.safeSide, R = vw / 2 - this.safeSide;
     const sc = (o) => { o.scale.setScalar(k); return o; };
     place(sc(this.hudPlate), 0, top - 0.52 * k);
-    place(sc(this.hudTimer), 0, top - 0.5 * k);
+    place(sc(this.hudGravityLabel), 0, top - 0.19 * k);
+    place(sc(this.hudDirection), 0, top - 0.55 * k);
     place(sc(this.hudFlips), -0.2 * k, top - 0.97 * k);
     place(sc(this.hudShard), 0, top - 0.97 * k);
     place(sc(this.hudBest), 0, top - 1.47 * k);
@@ -969,7 +972,8 @@ export class UI {
 
     const H = this.screens.hud;
     if (H.root.visible && g.def) {
-      if (g.state === "play") this.hudTimer.set(g.elapsed.toFixed(2));
+      const gravity = gravityCue(g);
+      this.hudDirection.set(gravity.selected);
       const dead = g.state === "dead";
       this.btnRetry.enabled = dead;
       this.btnRetry.userData.gone = !dead;
@@ -1009,7 +1013,8 @@ export class UI {
       this.hudShard.rotation.z = this.shardPop * 3;
       const best = this.save.getBest(g.def.id, g.def.revision || 1);
       const run = this.save.getRun(g.def.id, g.def.revision || 1);
-      this.hudBest.set(run ? `${run.shard ? "SHARD BEST" : "CLEAR BEST"} ${run.flips}` : best != null ? `BEST ${best.toFixed(2)}s` : "");
+      this.hudBest.set((gravity.field ? `FIELD ${gravity.effective} | ` : "") + `${g.elapsed.toFixed(1)}s` + (run ? ` | BEST ${run.flips}` : ""));
+      this.hudBest.setColor(gravity.field ? 0xe388ff : DIM, 1);
       // level hint
       this.toastT += dt;
       this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state === "play" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);

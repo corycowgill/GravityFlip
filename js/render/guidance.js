@@ -1,5 +1,7 @@
 // Readable machinery cues and optional practice aids.
 import * as THREE from "three";
+import { gravityCue } from "../gravity-cue.js";
+import { T } from "../tiles.js";
 import { GeometryCache } from "./geometry-cache.js";
 import { CircuitFeedback } from "../circuit.js";
 import { TILE, COLS, ROWS } from "../tiles.js";
@@ -127,6 +129,19 @@ export class Guidance {
     const circuit = this.circuit.update(game, dt);
     if (!this.geometryCache.dirty(game, circuit, this.circuit.pulse)) return;
     this.count = 0;
+    const gravity = gravityCue(game), direction = gravity.vector;
+    const px = wx(p.x + p.w / 2), py = wy(p.y + p.h / 2);
+    this._arrow(px + direction.x * .95, py - direction.y * .95,
+      direction.x, -direction.y, .28, gravity.field ? this.field : this.green);
+    // In the opening lessons, mark which solid wall is currently the floor.
+    if (game.def.world === 1) for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
+      if (game.level.getTile(x,y)!==T.SOLID) continue;
+      const nx=x-p.gravity.x, ny=y-p.gravity.y;
+      const tile=game.level.getTile(nx,ny);
+      if (tile!==T.EMPTY && tile!==T.SHARD && tile!==T.EXIT) continue;
+      const cx=wx((x+.5-p.gravity.x*.51)*TILE), cy=wy((y+.5-p.gravity.y*.51)*TILE);
+      this._segment(cx-p.gravity.y*.4,cy-p.gravity.x*.4,cx+p.gravity.y*.4,cy+p.gravity.x*.4,this.green);
+    }
     if (circuit) {
       for (const plate of circuit.plates) {
         const x = wx((plate % COLS + .5) * TILE), y = wy((Math.floor(plate / COLS) + .5) * TILE);
