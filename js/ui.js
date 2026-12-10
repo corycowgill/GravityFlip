@@ -4,7 +4,7 @@
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
 import { objective, nextStarLevel, replayAdvice } from "./objectives.js";
-import { gravityCue } from "./gravity-cue.js";
+import { gravityCue, previewLabel } from "./gravity-cue.js";
 import { circuitState } from "./circuit.js";
 import { worldCompletion } from "./worlds.js";
 import { HINTS } from "./hints.js";
@@ -297,7 +297,7 @@ export class UI {
       "^UNDO^   Z / Backspace, gamepad X or the UNDO button. Restart for par.",
       "^HINTS^   H or HINT reveals one clue at a time. Ghost replay is in pause.",
       "^NO JUMPING^   You flip gravity, then fall until something stops you.",
-      "^MID-AIR^   You can flip while falling. Your speed carries into the new fall.",
+      "^MID-AIR^   Flips preserve momentum. Amber tail = motion; cyan/purple arrow = force.",
       "^THREE STARS^   Clear earns one. Bring the shard home for two. Do both within par, without undo, for three.",
       "^CONTROLS^   Swipe, or use the arrow keys / WASD. R restarts, Esc pauses.",
       "^SLOW-MO^   Hold a tap, or hold Space.",
@@ -539,6 +539,8 @@ export class UI {
     this.btnRetry.userData.gone = true; this.btnRetry.enabled = false;
     this.failurePanel = s.add(new Panel({ w: 7.4, h: 1.25, cut: 0.2, fillA: 0.85, edge: RED, glow: 0.2 }), 0, "fade");
     this.failureText = s.add(new Text(f, { size: 0.23, color: INK, boost: 1.1 }), 0, "fade");
+    this.previewText = s.add(new Text(f, { size: 0.19, color: INK, maxWidth: 8 }), 0, "fade");
+    this.previewText.userData.gone = true;
     this.machineText = s.add(new Text(f, { face: "display", size: 0.17, color: GOLD, mono: true }), 0, "fade");
     this.failurePanel.userData.gone = this.failureText.userData.gone = true;
     this.debug = new Text(f, { size: 0.22, color: 0x9dffb0, align: "left", valign: "bottom" });
@@ -569,6 +571,9 @@ export class UI {
     place(this.failurePanel, 0, -VH / 2 + 1.85 * k);
     place(this.failureText, 0, -VH / 2 + 1.85 * k, 0.01);
     place(this.machineText, 0, -VH / 2 + 1.35 * k);
+    this.previewText.maxWidth = Math.min(vw - 1, 10 * k) / k;
+    this.previewText._str = null;
+    sc(this.previewText); place(this.previewText, 0, -VH / 2 + 2.65 * k);
     place(this.debug, L + 0.3, -VH / 2 + 0.3);
   }
   // ------------------------------------------------------------ layout
@@ -959,6 +964,10 @@ export class UI {
     if (H.root.visible && g.def) {
       const gravity = gravityCue(g);
       this.hudDirection.set(gravity.selected);
+      this.hudGravityLabel.set(g.player.flipFlash > 0 ? "GRAVITY SET" : "GRAVITY");
+      this.hudDirection.setColor(g.player.flipFlash > 0 ? CYAN : INK, 1.15);
+      this.previewText.userData.gone = !g.previewDir || !this.preview;
+      if (!this.previewText.userData.gone) this.previewText.set("PREVIEW: " + previewLabel(this.preview.outcome));
       const dead = g.state === "dead";
       this.btnRetry.enabled = dead;
       this.btnRetry.userData.gone = !dead;

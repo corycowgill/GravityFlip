@@ -91,9 +91,9 @@ export const HINTS = {
     "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
   ],
   "4-1": [
-    "Crates here react a full second late. Be gone by then.",
-    "An upward flip leaves the crate boxed in. The sideways launch starts its delay.",
-    "For a three-star route, start with UP then LEFT. Bring the shard back to the exit."
+    "Your body and the crate follow different clocks. Watch the pending direction before choosing again.",
+    "The narrow track lets you recover: DOWN brings the crate back to its plate. A second command replaces a pending direction before its timer finishes.",
+    "Climb UP, then choose LEFT before the crate responds. Visit the shard, select DOWN and wait for the plate, then escape RIGHT."
   ],
   "4-2": [
     "Your landing arrives late. What can you do while you wait?",
@@ -118,7 +118,7 @@ export const HINTS = {
   ],
   "5-1": [
     "Belts carry you \u2014 floor or ceiling. Step off after the spikes, and before the next ones.",
-    "The belts move along the screen's horizontal axis, even on the ceiling.",
+    "The stone pad is safe while you study the room. Climb onto the ceiling belt when you are ready; it moves along the screen's horizontal axis.",
     "For a three-star route, start with UP then DOWN. Bring the shard back to the exit."
   ],
   "5-2": [

@@ -44,6 +44,7 @@ export class Player {
     this.wasGrounded = false;
     // Event queue (drained by Game each frame)
     this.events = [];
+    this.contact = null;
     // Squash/stretch on impact
     this.squashT = 0;
     this.squashAxis = "y"; // 'x' = squash horizontally, 'y' = vertically
@@ -68,6 +69,7 @@ export class Player {
     this.grounded = false;
     this.wasGrounded = false;
     this.events.length = 0;
+    this.contact = null;
     this.squashT = 0;
     this.bufferDir = null;
     this.bufferT = 0;
@@ -119,6 +121,7 @@ export class Player {
 
   update(dt, level, opts) {
     if (!this.alive) return;
+    this.contact = null;
     this.flipCooldown = Math.max(0, this.flipCooldown - dt);
     this.flipFlash = Math.max(0, this.flipFlash - dt);
     this.squashT = Math.max(0, this.squashT - dt);
@@ -232,6 +235,10 @@ export class Player {
       for (let gx = x0; gx <= x1; gx++) {
         const tile = level.getTile(gx, gy);
         if (!isSolid(tile)) continue;
+        // Diagnostic only: retain the first significant contact for requested previews.
+        const speed = Math.abs(this.vx);
+        if (!this.contact && (speed > 40 || tile === T.GLASS || tile === T.BOUNCE))
+          this.contact = { tile, gx, gy, speed, kind: tile === T.GLASS ? (speed >= GLASS_BREAK_THRESH ? "glass-break" : "glass-block") : tile === T.BOUNCE ? "bounce" : "landing" };
 
         // Glass: shatter on sufficient impact, pass through.
         if (tile === T.GLASS && Math.abs(this.vx) >= GLASS_BREAK_THRESH) {
@@ -275,6 +282,10 @@ export class Player {
       for (let gx = x0; gx <= x1; gx++) {
         const tile = level.getTile(gx, gy);
         if (!isSolid(tile)) continue;
+        // Diagnostic only: retain the first significant contact for requested previews.
+        const speed = Math.abs(this.vy);
+        if (!this.contact && (speed > 40 || tile === T.GLASS || tile === T.BOUNCE))
+          this.contact = { tile, gx, gy, speed, kind: tile === T.GLASS ? (speed >= GLASS_BREAK_THRESH ? "glass-break" : "glass-block") : tile === T.BOUNCE ? "bounce" : "landing" };
 
         if (tile === T.GLASS && Math.abs(this.vy) >= GLASS_BREAK_THRESH) {
           level.setTile(gx, gy, T.EMPTY);

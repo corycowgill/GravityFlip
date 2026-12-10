@@ -349,3 +349,13 @@ Elevator (8-1) and Delayed Relay (8-4), and moves Wrong Turn (2-6) and Bridge
 Loan (8-2) guidance entirely into requested hints. The shield room now offers
 a glass ascent to an upper exit. See [the discovery pass](docs/discovery-pass.md)
 and run `node scripts/discovery-design.mjs` (Node 22.15+).
+
+Designer-review follow-through: Conveyor (5-1) now starts on a stationary stone
+pad, with its crystal on the ceiling-belt route. Lag (4-1) has a confined crate
+track so DOWN can recover a late experiment. An amber motion tail distinguishes
+velocity from the selected force, accepted flips briefly confirm GRAVITY SET,
+and replacing a pending crate command gets a short second outline. Requested
+previews distinguish landings, continuing bounces, glass breaks, weak glass
+impacts and the preview horizon, with endpoint symbols and a temporary status
+label. Hints remain opt-in. Run `node scripts/feedback-review.mjs`; see
+[the implementation notes](docs/designer-follow-through.md).

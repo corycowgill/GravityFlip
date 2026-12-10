@@ -474,6 +474,7 @@ export class Renderer3D {
     game.fx.length = 0;
 
     this.guidance.update(game, dtR);
+    if (this.ui) this.ui.preview = game.previewDir ? this.guidance.prediction : null;
     const view = this.view, P = this.particles, p = game.player;
     for (const u of view.timeUniforms) u.value = this.time;
 

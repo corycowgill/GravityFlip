@@ -1,11 +1,22 @@
 // Readable machinery cues and optional practice aids.
 import * as THREE from "three";
-import { gravityCue } from "../gravity-cue.js";
+import { gravityCue, motionCue } from "../gravity-cue.js";
 import { T } from "../tiles.js";
 import { GeometryCache } from "./geometry-cache.js";
 import { CircuitFeedback } from "../circuit.js";
 import { TILE, COLS, ROWS } from "../tiles.js";
 import { wx, wy } from "./levelview.js";
+
+// Fixed marker shapes share one small buffer; no geometry allocation during previews.
+const PREVIEW_MARKERS = {
+  landing: [[-.25,0,.25,0],[-.25,0,-.25,.15],[.25,0,.25,.15]],
+  bounce: [[-.25,-.1,0,.2],[0,.2,.25,-.1],[-.25,.15,0,.45],[0,.45,.25,.15]],
+  "glass-break": [[0,.3,.25,0],[.25,0,0,-.3],[0,-.3,-.25,0],[-.25,0,0,.3],[-.3,-.3,.3,.3]],
+  "glass-block": [[0,.3,.25,0],[.25,0,0,-.3],[0,-.3,-.25,0],[-.25,0,0,.3],[-.3,-.3,.3,.3],[-.3,.3,.3,-.3]],
+  cutoff: [[-.3,0,-.2,0],[-.05,0,.05,0],[.2,0,.3,0]],
+  danger: [[-.25,-.25,.25,.25],[-.25,.25,.25,-.25]],
+  win: [[-.25,0,-.05,-.2],[-.05,-.2,.3,.25]],
+};
 
 export class Guidance {
   constructor(scene) {
@@ -34,6 +45,10 @@ export class Guidance {
     this.end = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.25, 24),
       new THREE.MeshBasicMaterial({ color: 0x7cebde, depthTest: false }));
     this.group.add(this.end);
+    this.endMark = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color:0x7cebde,depthTest:false}));
+    this.endMark.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48),3));
+    this.endMark.frustumCulled = false;
+    this.group.add(this.endMark);
     this.ghost = new THREE.Mesh(new THREE.BoxGeometry(0.69, 0.69, 0.69),
       new THREE.MeshBasicMaterial({ color: 0xffd16d, transparent: true, opacity: 0.28, wireframe: true, depthTest: false }));
     this.group.add(this.ghost);
@@ -103,10 +118,17 @@ export class Guidance {
       const color = this.prediction.danger ? 0xff5c6b : 0x7cebde;
       this.end.material.color.setHex(color);
       this.dots.material.color.setHex(color);
+      this.endMark.position.copy(this.end.position);
+      this.endMark.material.color.setHex(this.prediction.outcome === "glass-block" ? 0xffd16d : color);
+      const lines = PREVIEW_MARKERS[this.prediction.outcome] || PREVIEW_MARKERS.landing;
+      const positions=this.endMark.geometry.attributes.position;
+      lines.forEach(([ax,ay,bx,by],i)=>{positions.setXYZ(i*2,ax,ay,0);positions.setXYZ(i*2+1,bx,by,0)});
+      positions.needsUpdate=true;this.endMark.geometry.setDrawRange(0,lines.length*2);
     }
     this.lastDir = dir; this.lastLevel = game.level;
     this.end.visible = !!dir && !!this.prediction;
     this.dots.visible = this.end.visible;
+    this.endMark.visible = this.end.visible;
 
     const run = game.ghost;
     this.ghost.visible = !!run?.samples?.length && !!game.save?.setting("ghost", false) && game.state === "play";
@@ -133,6 +155,12 @@ export class Guidance {
     const px = wx(p.x + p.w / 2), py = wy(p.y + p.h / 2);
     this._arrow(px + direction.x * .95, py - direction.y * .95,
       direction.x, -direction.y, .28, gravity.field ? this.field : this.green);
+    const motion = motionCue(p);
+    if (motion && game.state === "play") {
+      // An amber tail points along actual motion; the cyan/purple arrow is force.
+      this._segment(px-motion.x*(motion.length+.45),py-motion.y*(motion.length+.45),px-motion.x*.45,py-motion.y*.45,this.amber);
+      this._arrow(px-motion.x*.65,py-motion.y*.65,motion.x,motion.y,.18,this.amber);
+    }
     // In the opening lessons, mark which solid wall is currently the floor.
     if (game.def.world === 1) for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
       if (game.level.getTile(x,y)!==T.SOLID) continue;
@@ -184,6 +212,7 @@ export class Guidance {
       const fraction = THREE.MathUtils.clamp(o.desyncTimer / (game.level.desync?.delay || 0.35), 0, 1);
       const x = wx(o.x + o.w / 2), y = wy(o.y + o.h / 2);
       this._ring(x, y, 0.7, fraction, this.amber);
+      if (o.commandFlash > 0) this._ring(x, y, .83, 1, this.green);
       this._arrow(x, y, o.pendingGravity.x, -o.pendingGravity.y, 0.3, this.amber);
     }
     for (const laser of game.lasers) {

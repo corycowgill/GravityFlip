@@ -104,6 +104,7 @@ export class Game {
       gravity: GRAV.DOWN,
       desyncTimer: 0,
       pendingGravity: null,
+      commandFlash: 0,
       props: o.props || {},
     }));
 
@@ -177,16 +178,21 @@ export class Game {
     sim.save = null;
     sim.player.tryFlip(dir);
     const points = [];
+    let outcome = "cutoff", contact = null;
     for (let frame = 0; frame < seconds * 120; frame++) {
       sim.update(1 / 120);
       if (frame % 4 === 0) points.push([sim.player.x + sim.player.w / 2, sim.player.y + sim.player.h / 2]);
-      const collision = (sim.player.grounded && !sim.player.wasGrounded) ||
-        sim.fx.some(e => ["land", "bounce", "glass"].includes(e.type));
-      if (sim.state !== "play" || collision) break;
+      contact = sim.player.contact;
+      const event = sim.fx.find(e => ["bounce", "glass", "land"].includes(e.type));
+      if (sim.state !== "play") { outcome = sim.state === "dead" ? "danger" : "win"; break; }
+      if (contact || event || (sim.player.grounded && (!sim.player.wasGrounded || Math.hypot(sim.player.vx, sim.player.vy) < 1))) {
+        outcome = contact?.kind || (event?.type === "glass" ? "glass-break" : event?.type === "bounce" ? "bounce" : "landing");
+        break;
+      }
       sim.fx.length = 0;
     }
     points.push([sim.player.x + sim.player.w / 2, sim.player.y + sim.player.h / 2]);
-    return { points, danger: sim.state === "dead" };
+    return { points, danger: sim.state === "dead", outcome, contact };
   }
 
   _onGravityFlip() {
@@ -196,6 +202,7 @@ export class Game {
       if (ds && ds.ignore && ds.ignore.includes(o.kind)) {
         // anchored: never flips
       } else if (ds && ds.kinds && ds.kinds.includes(o.kind)) {
+        if (o.pendingGravity && o.pendingGravity !== g) o.commandFlash = 0.35;
         o.pendingGravity = g;
         o.desyncTimer = ds.delay || 0.35;
       } else {
@@ -413,6 +420,7 @@ export class Game {
     const ACCEL = 2100;        // match player accel
     const MAX_FALL = 760;
     for (const o of this.dynObjs) {
+      o.commandFlash = Math.max(0, (o.commandFlash || 0) - dt);
       // Desync delay
       if (o.pendingGravity && o.desyncTimer > 0) {
         o.desyncTimer -= dt;

@@ -295,11 +295,11 @@ export const LEVELS = [
     "###.##########################",
     "###@##########################",
     "##############################",
-    "#####................#########",
-    "#####................#########",
-    "#####.....P..........#########",
+    "##########.###################",
+    "##########.###################",
+    "##########P###################",
     "##############################",
-  ], { desync: { kinds: ["crate"], delay: 1.0 }, objects: [{ kind: "crate", x: 10, y: 8 }] }),
+  ], { revision: 2, desync: { kinds: ["crate"], delay: 1.0 }, objects: [{ kind: "crate", x: 10, y: 8 }] }),
   // The ceiling alcove rewards using the waiting time before the delayed landing.
   lvl("4-2", "Catch", "Your landing arrives late. What can you do while you wait?", 4, [
     "##############################",
@@ -388,13 +388,13 @@ export const LEVELS = [
   // ====================================================== WORLD 5: CHAOS
   lvl("5-1", "Conveyor", "Belts carry you — floor or ceiling. Step off after the spikes, and before the next ones.", 3, [
     "#########~~~~~~~~~~~~~~###",
-    "#.vvvvvvv..............vv#",
+    "#.vvvvvvv...*..........vv#",
     "#........................#",
     "#........................#",
     "#........................#",
-    "#.@.........*..^^^^.....E#",
-    "#~~~~~~~~~~~~~~###########",
-  ]),
+    "#........@.....^^^^.....E#",
+    "#~~~~~~~~#~~~~~###########",
+  ], { revision: 2 }),
   lvl("5-2", "Bounce", "Bounce pads never stop. Flip sideways near the top of a bounce.", 5, [
     "###########################",
     "######################..*##",
