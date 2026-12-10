@@ -6,7 +6,7 @@ const plans=JSON.parse(readFileSync(new URL('./solutions.json',import.meta.url))
 const make=id=>{const g=new Game({input:{on(){},setEnabled(){}}});g.load(LEVELS.find(l=>l.id===id));return g};
 assert.equal(circuitState(make('1-1')),null);
 const single=circuitState(make('3-3'));assert.equal(single.total,1);assert.equal(single.text,'PLATES 0/1  |  1 MORE');
-const tall=circuitState(make('8-1'));assert.equal(tall.doors.length,1);assert.equal(tall.doors[0].cells.length,6);
+const tall=circuitState(make('8-1'));assert.equal(tall.doors.length,2);assert.deepEqual(tall.doors.map(d=>d.cells.length).sort((a,b)=>a-b),[1,6]);
 assert.equal(circuitState(make('8-6')).doors.length,2);
 const g=make('8-7'),feedback=new CircuitFeedback(),seen=new Set();let next=0,changes=0;
 for(let f=0;f<3600&&g.state==='play';f++){

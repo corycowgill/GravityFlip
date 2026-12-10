@@ -77,7 +77,7 @@ See `scripts/applied-design.mjs` for mechanism checks.
 | 3-2 | R D L | L U R D L | 5 |
 | 3-3 | R U | L U R U | 4 |
 | 3-4 | L D R U | L U R D R U | 6 |
-| 3-5 | R U R D | R U R U D | 5 |
+| 3-5 | R U R D | R U R U | 4 |
 | 3-6 | U R | R U L U R | 5 |
 | 3-7 | R U R | R U L R | 4 |
 | 4-1 | U R | U L D R | 4 |
@@ -103,10 +103,10 @@ See `scripts/applied-design.mjs` for mechanism checks.
 | 7-5 | U R D R D | U R D R U L R D | 8 |
 | 7-6 | R U R U R D | R U R U R U D | 7 |
 | 7-7 | R U R U L R | R U R U L U D R | 8 |
-| 8-1 | U R D R | U R D U D R | 6 |
+| 8-1 | U R D R | U R D U R | 5 |
 | 8-2 | U R D L D R | U R U D L D R | 7 |
 | 8-3 | L R | U L R U L D R | 7 |
-| 8-4 | R D L R | R U D L R | 5 |
+| 8-4 | R D L R | R U R L R | 5 |
 | 8-5 | R U R | R U R | 3 |
 | 8-6 | L U R D | L U R U D | 5 |
 | 8-7 | R L U R D R | R L U R U D R | 7 |

@@ -36,9 +36,9 @@ export const HINTS = {
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "2-2": [
-    "The block gives you somewhere to wait. Or risk both beams in one go.",
-    "Use the middle block as a waiting point. You can treat each beam separately.",
-    "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
+    "Two beams share a rhythm, but not a phase. Look for a place to wait between them.",
+    "The two-tile island stops a floor crossing beyond the first beam. Wait there as long as you need before climbing.",
+    "For the shard, cross RIGHT when the first beam is dark and stop at the island. Climb UP through the crystal, cross RIGHT during the second dark interval, then descend DOWN."
   ],
   "2-3": [
     "Three beams, three moves. Rest in the corners between them.",
@@ -76,9 +76,9 @@ export const HINTS = {
     "For a three-star route, start with LEFT then UP. Bring the shard back to the exit."
   ],
   "3-5": [
-    "Can the shield stay behind while you move on?",
-    "Send the crate into the beam column. Once it is parked, climb the far shaft for the shard and return down the same shaft.",
-    "For three stars, begin RIGHT then UP. Use the safe stops to plan the return."
+    "Can the shield stay behind while you choose a different escape?",
+    "Park the crate in the beam column. Beyond the crossing, a glass hatch separates the shard and upper exit from the lower route.",
+    "Begin RIGHT, UP, RIGHT, waiting at each stop. DOWN takes the ordinary exit. For three stars, choose UP instead: the run-up breaks the glass and carries you through the crystal to the upper exit."
   ],
   "3-6": [
     "Heavy crates are slow off the mark. Be through the door before it leaves the plate.",
@@ -188,8 +188,8 @@ export const HINTS = {
     "Start RIGHT and wait for the crate to dock. Go UP through the seal, then RIGHT and UP at the middle stop. Cross RIGHT, climb UP through the shard hatch, then drop DOWN to the exit."
   ],
   "2-6": [
-    "The shaft has spikes at both ends. Turn UP before the wall, then LEFT while you are still rising.",
-    "Start RIGHT and turn UP at the first chevron. Turn LEFT at the second chevron to clear the ceiling spikes; the short ledge catches your upward momentum.",
+    "Not every branch is safe. Study where each fall would end before committing.",
+    "Turn UP into the tall right shaft before reaching the spiked wall. Turn LEFT before reaching its spiked ceiling; the short ledge catches your upward momentum.",
     "For the shard, make both timed turns, then go DOWN onto the lower shelf before reaching the exit. Continue LEFT for the shard, then UP and RIGHT."
   ],
   "6-5": [
@@ -213,12 +213,12 @@ export const HINTS = {
     "For the shard, climb UP in the far shaft, then descend DOWN. Otherwise descend directly to the exit."
   ],
   "8-1": [
-    "Your crate is also your elevator. The room waits for your first move.",
-    "Choose UP, then RIGHT at the ceiling. The docking wall catches the crate; choose DOWN to lower it onto the plate.",
-    "Once the plate is held, go RIGHT to clear. For the shard, climb UP into the pocket above the dock, return DOWN, then leave RIGHT."
+    "What changes when the dock lights? Look above the main gate as well as beside it.",
+    "Lift the crate and move it to the docking wall. Lower it onto the plate before exploring either escape.",
+    "Choose UP, RIGHT, DOWN and wait for the plate. RIGHT takes the lower exit. For three stars, climb UP through the shard and leave RIGHT through the upper gate; no return descent is needed."
   ],
   "8-2": [
-    "Keep the bridge intact on your outward trip. The weight needs that support.",
+    "The bridge supports more than your outward journey. When can you afford to lose it?",
     "Travel above the weight to the far side. Drop onto the right ledge, then accelerate LEFT through the glass.",
     "The released weight opens the lower escape. Descend the left shaft, then go RIGHT. Visit the high right pocket before breaking the bridge for the shard."
   ],
@@ -228,9 +228,9 @@ export const HINTS = {
     "The delivery also opens the upper shard gate. Start UP, LEFT, RIGHT and wait for the crate to dock. Climb UP again, visit the shard LEFT, then descend DOWN and leave RIGHT."
   ],
   "8-4": [
-    "Both gates use the same plate. The crate responds after you do.",
-    "Go RIGHT through the first gate, descend DOWN, then recall the crate LEFT. Wait for the plate before going RIGHT again.",
-    "For the shard, cross RIGHT through the first gate, climb UP at the far end, then descend DOWN. Recall the crate LEFT and leave RIGHT after the plate lights again."
+    "One switch, two shutters. A late response can be useful.",
+    "Cross the first gate before the crate responds. On the far side, compare the ordinary descent with the upper crystal passage and its downward field.",
+    "For three stars, go RIGHT through the first gate, UP, then RIGHT through the shard. Let the field break the glass and carry you to the lower gate. Recall the crate LEFT, wait for the plate to light, then escape RIGHT."
   ],
   "8-5": [
     "The outer stairs reach the exit safely. The inner shaft rewards momentum.",

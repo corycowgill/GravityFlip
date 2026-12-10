@@ -73,7 +73,6 @@ export class UI {
     this.screens = {}; this.screen = null;
     this.dim = 0;
     this.ready = false;
-    this._introShown = new Set();
     this.debugText = "";
   }
 
@@ -490,7 +489,6 @@ export class UI {
       clearTimeout(this._winTimer);
       this.game.tracking = false;
       this.save.resetProgress();
-      this._introShown.clear();
       this.game.def = null;
       this.game.load(this.levels[0]);
       this.audio.pause(false);
@@ -543,10 +541,6 @@ export class UI {
     this.failureText = s.add(new Text(f, { size: 0.23, color: INK, boost: 1.1 }), 0, "fade");
     this.machineText = s.add(new Text(f, { face: "display", size: 0.17, color: GOLD, mono: true }), 0, "fade");
     this.failurePanel.userData.gone = this.failureText.userData.gone = true;
-    this.toastPanel = s.add(new Panel({ w: 6, h: 0.9, cut: 0.2, fillA: 0.8, edge: MAGENTA, boost: 1.2, glow: 0.3, border: 0.02 }), 0, "fade");
-    this.toastText = s.add(new Text(f, { size: 0.32, color: INK, boost: 1.1 }), 0, "fade");
-    this.toastK = 0; this.toastT = 99;
-    this.toastPanel.userData.a = 0; this.toastText.userData.a = 0;
     this.debug = new Text(f, { size: 0.22, color: 0x9dffb0, align: "left", valign: "bottom" });
     this.debug.alpha = 0; this.scene.add(this.debug);
     this.shardPop = 0; this.hudScale = 1;
@@ -566,10 +560,6 @@ export class UI {
     place(sc(this.btnRestart), R - 0.7 * k, top - 0.68 * k);
     this.hudName.align = portrait ? "center" : "left"; this.hudName._str = null; this.hudName.set(this._nameStr || "");
     if (portrait) place(sc(this.hudName), 0, top - 1.95 * k); else place(sc(this.hudName), L + 1.4 * k, top - 0.68 * k);
-    this.toastY = top - (portrait ? 2.75 : 2.2) * k;
-    this.toastText.maxWidth = Math.min(vw - 1.4, 11) / k;
-    sc(this.toastText); sc(this.toastPanel);
-    this._fitToast();
     place(sc(this.btnUndo), L + 1.05 * k, -VH / 2 + 0.62 * k);
     place(sc(this.btnHint), R - 1.05 * k, -VH / 2 + 0.62 * k);
     place(sc(this.btnRetry), 0, -VH / 2 + 0.62 * k);
@@ -581,13 +571,6 @@ export class UI {
     place(this.machineText, 0, -VH / 2 + 1.35 * k);
     place(this.debug, L + 0.3, -VH / 2 + 0.3);
   }
-  _fitToast() {
-    const t = this.toastText; t._str = null; t.set(this._toastStr || "");
-    this.toastPanel.resize(t.w + 0.9, t.h + 0.62);
-    this.toastPanel.material.uniforms.uCut.value = 0.2;
-    place(this.toastPanel, 0, this.toastY); place(this.toastText, 0, this.toastY, 0.01);
-  }
-
   // ------------------------------------------------------------ layout
   resize(wPx, hPx) {
     if (!this.ready) return;
@@ -847,20 +830,12 @@ export class UI {
     this.game.load(def);
     this.game.startTracking();
     this.pauseHintText = "";
-    this._maybeShowIntro(def);
   }
   _replay() { this._set(null); this._hud(true); this.engine.input.setEnabled(true); this.game.restart(); }
   _next() {
     if (this.completion) { this._showWorldComplete(); return; }
     const next = this._nextAvailable(this.game.def.id);
     if (next) this.startLevel(next); else this.showLevels();
-  }
-  // Show the level's hint the first time it is entered this session.
-  _maybeShowIntro(def) {
-    if (!def.intro || this._introShown.has(def.id)) { this.toastT = 99; return; }
-    this._introShown.add(def.id);
-    this._toastStr = def.intro; this._fitToast();
-    this.toastT = 0;
   }
   onShard() { this.shardPop = 1; }
 
@@ -987,8 +962,6 @@ export class UI {
       const dead = g.state === "dead";
       this.btnRetry.enabled = dead;
       this.btnRetry.userData.gone = !dead;
-      this.btnHint.enabled = !dead;
-      this.btnHint.userData.gone = dead;
       this.failurePanel.userData.gone = this.failureText.userData.gone = !dead;
       this.machineText.userData.gone = dead;
       if (dead) {
@@ -1006,7 +979,6 @@ export class UI {
         this.machineText.set(status);
       }
       this.btnUndo.enabled = g.history.length > 0 && ["play", "dead"].includes(g.state);
-      this.btnHint.label.set(g.attempt >= 3 ? "HINT?" : "HINT");
       const over = g.usedUndo || g.flips > g.def.par;
       this.hudFlips.set(g.usedUndo ? `PRACTICE  ${g.flips} FLIPS` : `FLIPS ${g.flips} / ${g.def.par}`);
       this.hudFlips.setColor(over ? RED : 0xa9b8d8, over ? 1.3 : 1);
@@ -1025,10 +997,6 @@ export class UI {
       const run = this.save.getRun(g.def.id, g.def.revision || 1);
       this.hudBest.set((gravity.field ? `FIELD ${gravity.effective} | ` : "") + `${g.elapsed.toFixed(1)}s` + (run ? ` | BEST ${run.flips}` : ""));
       this.hudBest.setColor(gravity.field ? 0xe388ff : DIM, 1);
-      // level hint
-      this.toastT += dt;
-      this.toastK = damp(this.toastK, this.toastT < 2.6 && g.state === "play" ? 1 : 0, this.toastT < 2.6 ? 9 : 5, dt);
-      this.toastPanel.userData.a = this.toastK; this.toastText.userData.a = this.toastK;
     }
 
     const dbg = this.engine.debug && this.debugText;

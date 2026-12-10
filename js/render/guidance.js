@@ -191,9 +191,6 @@ export class Guidance {
       const end = game._effectiveLaserEnd(laser);
       if (end.blocked) this._ring(wx(end.x), wy(end.y), 0.3, 1, this.green, 0.9);
     }
-    for (const marker of game.def.turnMarkers || []) {
-      this._arrow(wx((marker.x + 0.5) * TILE), wy((marker.y + 0.5) * TILE), marker.dir.x, -marker.dir.y, 0.35, this.green);
-    }
     for (const zone of game.level.gravityZones || []) {
       const left = zone.x - COLS / 2, top = wy(zone.y * TILE);
       const right = left + zone.w, bottom = top - zone.h;

@@ -42,7 +42,6 @@ function lvl(id, title, intro, par, room, extra = {}) {
   def.revision = extra.revision || 1;
   if (extra.bonus) def.bonus = true;
   if (extra.timingBudget) def.timingBudget = extra.timingBudget;
-  if (extra.turnMarkers) def.turnMarkers = extra.turnMarkers.map(m => ({ ...m, x: m.x + ox, y: m.y + oy }));
   if (extra.lasers) def.lasers = extra.lasers.map(b => {
     const { period, duty, phase } = b;
     if (b.kind === "v") {
@@ -145,10 +144,10 @@ export const LEVELS = [
     "######################",
     "#....................#",
     "#....................#",
-    "#.........*..........#",
-    "#.@........#........E#",
+    "#........*...........#",
+    "#.@.......##........E#",
     "######################",
-  ], { lasers: [beamV(6, 1, 4, 2.0, 0.4, 0), beamV(15, 1, 4, 2.0, 0.4, 1.0)] }),
+  ], { revision: 2, lasers: [beamV(6, 1, 4, 2.0, 0.4, 0), beamV(15, 1, 4, 2.0, 0.4, 1.0)] }),
   lvl("2-3", "Cross Fire", "Three beams, three moves. Rest in the corners between them.", 4, [
     "####################",
     "#E.................#",
@@ -180,7 +179,7 @@ export const LEVELS = [
   ], { lasers: [beamV(12, 1, 1, 2.4, 0.5, 0), beamH(3, 22, 3, 2.4, 0.4, 0.5), beamV(8, 5, 6, 2.4, 0.4, 0), beamV(17, 5, 6, 2.4, 0.4, 1.2)] }),
 
   // Turn into the open shaft before the spiked wall. The middle arm is a dead end.
-  lvl("2-6", "Wrong Turn", "Turn UP before the wall, then LEFT before the ceiling spikes.", 7, [
+  lvl("2-6", "Wrong Turn", "The open shaft has more than one branch. Where can you change course?", 7, [
     "##############################",
     "##############################",
     "####################vvvv###v##",
@@ -198,7 +197,7 @@ export const LEVELS = [
     "#...........................<#",
     "#.@.........................<#",
     "##############################",
-  ], { revision: 2, bonus: true, timingBudget: 4, turnMarkers: [{ x: 15, y: 14, dir: UP }, { x: 26, y: 8, dir: LEFT }] }),
+  ], { revision: 2, bonus: true, timingBudget: 4 }),
 
   // ====================================================== WORLD 3: OBJECTS
   lvl("3-1", "Lean On It", "Crates fall with you. Let one stop you a step short.", 4, [
@@ -233,16 +232,16 @@ export const LEVELS = [
     "#.....@..............#",
     "######################",
   ], { lasers: [beamH(3, 20, 11)] }),
-  // A parked shield and a vertical shard excursion replace a full-width return trip.
-  lvl("3-5", "Block the Beam", "Can the shield stay behind while you move on?", 5, [
+  // The parked shield protects both exits. A glass ascent trades the return trip for an upper escape.
+  lvl("3-5", "Block the Beam", "Can the shield stay behind while you move on?", 4, [
     "##############################",
     "##############################",
     "##############################",
-    "###..............#.........###",
-    "###..............#.........###",
+    "###..............#........E###",
     "###..............#........*###",
-    "###C.............#.........###",
     "###..............#.........###",
+    "###C.............#.........###",
+    "###..............#.......GG###",
     "################...........###",
     "###........................###",
     "###........................###",
@@ -253,7 +252,7 @@ export const LEVELS = [
     "##############################",
     "##############################",
   ], {
-    revision: 2,
+    revision: 3,
     lasers: [beamV(16, 3, 13, 0, 1, 0)],
   }),
   lvl("3-6", "Heavy Lifting", "Heavy crates are slow off the mark. Be through the door before it leaves the plate.", 5, [
@@ -741,12 +740,12 @@ export const LEVELS = [
 
   // ====================================================== WORLD 8: CHALLENGE LABS
 
-  lvl("8-1", "Crate Elevator", "Lift the crate, dock it against the wall, then drop it onto the plate.", 6, [
+  lvl("8-1", "Crate Elevator", "The dock has a brake, a plate and two ways out.", 5, [
     "##############################",
     "##############################",
     "##############################",
     "##############################",
-    "######################*#######",
+    "######################*D.E####",
     "######################.#######",
     "######.................D..E###",
     "######................#D...###",
@@ -759,9 +758,9 @@ export const LEVELS = [
     "##############################",
     "##############################",
     "##############################",
-  ], { bonus: true, revision: 3, timingBudget: 3, turnMarkers: [{ x: 21, y: 7, dir: DOWN }], zones: [zone(21, 10, 1, 2, DOWN)] }),
+  ], { bonus: true, revision: 4, timingBudget: 3, zones: [zone(21, 10, 1, 2, DOWN)] }),
 
-  lvl("8-2", "Bridge Loan", "Cross the bridge first. Break it from the far side to release the weight and open the escape.", 7, [
+  lvl("8-2", "Bridge Loan", "The bridge supports more than your outward journey.", 7, [
     "##############################",
     "##############################",
     "###################*##########",
@@ -779,7 +778,7 @@ export const LEVELS = [
     "##############################",
     "##############################",
     "##############################",
-  ], { bonus: true, timingBudget: 3, turnMarkers: [{ x: 19, y: 7, dir: LEFT }, { x: 3, y: 10, dir: DOWN }], desync: { ignore: ["sphere"] } }),
+  ], { bonus: true, timingBudget: 3, desync: { ignore: ["sphere"] } }),
 
   lvl("8-3", "Wrong-Way Delivery", "The plate is to the right. Which way must the crate go first?", 7, [
     "##############################",
@@ -801,15 +800,15 @@ export const LEVELS = [
     "##############################",
   ], { bonus: true, revision: 2, timingBudget: 3, zones: [zone(3, 4, 1, 7, DOWN), zone(17, 7, 1, 5, UP)] }),
 
-  lvl("8-4", "Delayed Relay", "Cross the first gate before the crate responds, then recall it to reopen the second.", 5, [
+  lvl("8-4", "Delayed Relay", "One delayed signal controls two gates. What changes on the far side?", 5, [
     "##############################",
-    "##############*###############",
-    "##############.###############",
-    "###......D.....###############",
-    "###@.....D.....###############",
-    "##############.###############",
-    "##############.###############",
-    "##############.###############",
+    "##############......*#########",
+    "##############.#####.#########",
+    "###......D.....#####.#########",
+    "###@.....D.....#####.#########",
+    "##############.#####.#########",
+    "##############.#####.#########",
+    "##############.#####G#########",
     "##############........D...E###",
     "##############################",
     "##############################",
@@ -819,7 +818,7 @@ export const LEVELS = [
     "##############################",
     "##############################",
     "##############################",
-  ], { bonus: true, revision: 2, timingBudget: 3, desync: { kinds: ["crate"], delay: 0.6 }, objects: [{ kind: "crate", x: 3, y: 13 }] }),
+  ], { bonus: true, revision: 3, timingBudget: 3, zones: [zone(20, 1, 1, 7, DOWN)], desync: { kinds: ["crate"], delay: 0.6 }, objects: [{ kind: "crate", x: 3, y: 13 }] }),
 
   lvl("8-5", "Momentum Shortcut", "The outer route is safe. Can the spring carry you through the glass in fewer flips?", 3, [
     "##############################",

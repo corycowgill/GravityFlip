@@ -31,7 +31,9 @@ and distinguishes opening, open and closing gates. Circuit changes use no
 particle bursts or camera shake. Delayed objects show a timer
 and their pending direction, and gravity fields have fixed direction markers.
 
-H or HINT opens progressive clues with the game paused. The pause menu also
+H or HINT opens progressive clues with the game paused. Hints are entirely
+opt-in: rooms show no automatic hint banners or suggested-turn arrows. The
+HUD HINT button stays available after a failed attempt as well as during play. The pause menu also
 toggles the optional ghost of your fewest-flips successful run. Older saves
 keep their progress and begin recording replays on their next clean clear.
 Revised rooms keep earned medals and start new time/replay records. An older
@@ -72,7 +74,7 @@ Lab 7-6, Final Assembly, combines a glass-breaking ascent with the anchored
 crate's plate and laser-shield roles. The optional shard sits behind a second
 glass hatch. Both routes have verified timing windows of at least 600 ms.
 
-Lab 2-6, Wrong Turn, adds a maze with spiked dead ends and two marked midair
+Lab 2-6, Wrong Turn, adds a maze with spiked dead ends and two midair
 turns that clear the wall and ceiling spikes. Lab 6-5, Between the Teeth, puts
 up/down fields between spiked ceiling and floor. Select your next gravity while inside a
 field, then use the neutral gap to correct your arc. Both labs have verified
@@ -99,9 +101,11 @@ three-flip spring/glass route and a five-flip outer route. Every new lab has
 three progressive hints and verified clear and three-star routes.
 
 The revised elevator starts at rest, catches its crate against a docking wall,
-and separates the optional shard climb from the clear route. Wrong-Way
+and separates the optional shard climb from the clear route. Its dock also
+powers an upper exit, so the shard route can leave directly without descending. Wrong-Way
 Delivery opens both the shard gate and exit after the crate arrives. Delayed
-Relay places its shard above the far side of the first gate. Revisions preserve
+Relay places its shard in an upper passage on the far side of the first gate;
+a downward field breaks a glass floor into the second chamber. Revisions preserve
 earned medals while ignoring outdated best times and ghost routes.
 
 Take My Place starts with the player holding the release circuit: wait for
@@ -339,3 +343,9 @@ returns to an available cleared lab with missing medals before suggesting a
 new lab. After all labs are cleared, the main button becomes HUNT STARS until
 all medals are earned. Win results explain the next clean-run objective and
 confirm that earned stars remain saved. Checks: `node scripts/objectives.mjs`.
+
+The discovery pass revises Safe Harbour (2-2), Block the Beam (3-5), Crate
+Elevator (8-1) and Delayed Relay (8-4), and moves Wrong Turn (2-6) and Bridge
+Loan (8-2) guidance entirely into requested hints. The shield room now offers
+a glass ascent to an upper exit. See [the discovery pass](docs/discovery-pass.md)
+and run `node scripts/discovery-design.mjs` (Node 22.15+).
