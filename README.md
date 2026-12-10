@@ -333,3 +333,9 @@ marks identify the selected floor, and local fields use a separate FIELD
 direction label and purple arrow. The first room starts on an elevated ledge
 so choosing RIGHT visibly produces a sideways fall. Checks run with
 `node scripts/gravity-clarity.mjs`.
+
+Level select now explains the missing objective and offers FIND A STAR, which
+returns to an available cleared lab with missing medals before suggesting a
+new lab. After all labs are cleared, the main button becomes HUNT STARS until
+all medals are earned. Win results explain the next clean-run objective and
+confirm that earned stars remain saved. Checks: `node scripts/objectives.mjs`.

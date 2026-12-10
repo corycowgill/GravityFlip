@@ -3,6 +3,7 @@
 // rendered into the same HDR buffer as the game, so it gets the same bloom and
 // screen effects. Layout is in "units": the view is always 10 units tall.
 import * as THREE from "three";
+import { objective, nextStarLevel, replayAdvice } from "./objectives.js";
 import { gravityCue } from "./gravity-cue.js";
 import { circuitState } from "./circuit.js";
 import { worldCompletion } from "./worlds.js";
@@ -174,7 +175,7 @@ export class UI {
     this.menuStars.add(this.menuStarIcon, this.menuStarText);
     Object.defineProperty(this.menuStars, "alpha", { set: (v) => { this.menuStarIcon.alpha = v; this.menuStarText.alpha = v; } });
     s.add(this.menuStars, 0.24);
-    this.btnPlay = s.add(new Button(f, { w: 5.2, h: 1.15, label: "PLAY", size: 0.5, primary: true, track: 0.3, textBoost: 1.2, onClick: () => this.startLevel(this._firstUncleared() || this.levels[0]) }), 0.28, "flip");
+    this.btnPlay = s.add(new Button(f, { w: 5.2, h: 1.15, label: "PLAY", size: 0.5, primary: true, track: 0.18, textBoost: 1.2, onClick: () => this.startLevel(this._firstUncleared() || nextStarLevel(this.levels, this.save) || this.levels[0]) }), 0.28, "flip");
     this.btnLevels = s.add(new Button(f, { w: 3.4, h: 0.9, label: "LEVELS", size: 0.25, edge: MAGENTA, onClick: () => this.showLevels() }), 0.36, "flip");
     this.btnHow = s.add(new Button(f, { w: 3.4, h: 0.9, label: "HOW TO PLAY", size: 0.25, edge: MAGENTA, onClick: () => this.showHow() }), 0.42, "flip");
     this.btnSettings = s.add(new Button(f, { w: 3.4, h: 0.9, label: "SETTINGS", size: 0.25, edge: MAGENTA, onClick: () => this.showSettings() }), 0.48, "flip");
@@ -225,6 +226,7 @@ export class UI {
       this.worldRows.push({ num, name, cells });
     });
     this.lvInfo = s.add(new Text(f, { size: 0.32, color: 0xb9c7e6, accent: GOLD, accentBoost: 1.4 }), 0.45, "fade");
+    this.btnFindStar = s.add(new Button(f, { w: 3.4, h: 0.82, label: "FIND A STAR", size: 0.22, edge: GOLD, onClick: () => { const level = nextStarLevel(this.levels, this.save); if (level) this.startLevel(level); } }), 0.3, "flip");
     this.lvBack = s.add(new Button(f, { w: 2.8, h: 0.82, label: "BACK", size: 0.24, labelX: 0.22, icon: ICON.back, iconX: -0.75, iconSize: 0.34, edge: MAGENTA, onClick: () => this.showMenu() }), 0.3, "flip");
   }
   _layoutLevels(vw, portrait) {
@@ -237,7 +239,9 @@ export class UI {
         place(r.num, -7.3, y + 0.24); place(r.name, -7.3, y - 0.16);
         r.cells.forEach((c, j) => { c.resize(1.46, rowGap - 0.12); place(c, -3.75 + j * 1.63, y); });
       });
-      this.lvInfo.maxWidth = 0; place(this.lvInfo, 1.2, -3.85);
+      this.lvInfo.maxWidth = 10.5; place(this.lvInfo, 1.2, -3.85);
+      this.btnFindStar.resize(3.4, 0.82); place(this.btnFindStar, 1.2, 4.2);
+      this.lvBack.resize(2.8, 0.82);
       place(this.lvBack, -5.9, -3.85);
     } else {
       place(this.lvHead, -4.2, 8.1); place(this.lvTotal, 4.2, 8.1); place(this.lvTotalIcon, 4.2 - this.lvTotal.w - 0.4, 8.12);
@@ -247,7 +251,8 @@ export class UI {
         r.cells.forEach((c, j) => { c.resize(1.12, 0.96); place(c, -3.72 + j * 1.24, y - 0.92); });
       });
       this.lvInfo.maxWidth = 8.2; place(this.lvInfo, 0, -5.75);
-      place(this.lvBack, 0, -7.2);
+      this.lvBack.resize(3.7, 0.82); place(this.lvBack, -2.2, -7.2);
+      this.btnFindStar.resize(3.9, 0.82); place(this.btnFindStar, 2.0, -7.2);
     }
     this.lvInfo._str = null; this._levelInfo(this._infoCell || null);
   }
@@ -270,6 +275,8 @@ export class UI {
     }
     if (next) next.panel.pulse = 1;
     this.nextCell = next;
+    this.btnFindStar.enabled = !!nextStarLevel(this.levels, sv);
+    this.btnFindStar.label.set(this.btnFindStar.enabled ? "FIND A STAR" : "ALL STARS");
     const have = sv.totalStars(), all = this.levels.length * 3;
     this.lvTotal.set(`${have} / ${all}`);
   }
@@ -278,8 +285,7 @@ export class UI {
     if (!cell) { this.lvInfo.set("Choose an open lab. Later groups open after two clears."); return; }
     const d = cell.def;
     if (!cell.enabled) { this.lvInfo.set(`${d.name.toUpperCase()}  ·  locked`); return; }
-    const best = this.save.getBest(d.id, d.revision || 1);
-    this.lvInfo.set(`${d.name.toUpperCase()}    par ^${d.par}^${best != null ? `    best ^${best.toFixed(2)}s^` : ""}`);
+    this.lvInfo.set(`${d.name.toUpperCase()}  |  PAR ^${d.par}^\n${objective(d, this.save)}`);
   }
 
   _buildHow() {
@@ -332,6 +338,7 @@ export class UI {
       return { star, holder, head, sub, rang: true };
     });
     this.winStats = s.add(new Text(f, { size: 0.38, color: 0xb9c7e6, accent: INK, accentBoost: 1.35 }), 1.1, "fade");
+    this.winAdvice = s.add(new Text(f, { size: 0.23, color: INK }), 1.1, "fade");
     this.btnNext = s.add(new Button(f, { w: 4.6, h: 1.05, label: "NEXT LAB", size: 0.32, primary: true, track: 0.16, onClick: () => this._next() }), 1.15, "flip");
     this.btnReplay = s.add(new Button(f, { w: 3.1, h: 0.9, label: "REPLAY", size: 0.24, edge: MAGENTA, onClick: () => this._replay() }), 1.22, "flip");
     this.btnWinLevels = s.add(new Button(f, { w: 3.1, h: 0.9, label: "LEVELS", size: 0.24, edge: MAGENTA, onClick: () => this.showLevels() }), 1.28, "flip");
@@ -341,12 +348,14 @@ export class UI {
       this.winTitle.userData.s = 1; place(this.winTitle, 0, 3.35);
       this.winStars.forEach((w, i) => { const x = (i - 1) * 3.4; w.holder.userData.s = 1; place(w.holder, x, 1.3, 0.2); place(w.head, x, 0.15); place(w.sub, x, -0.3); });
       place(this.winStats, 0, -1.3);
+      this.winAdvice.maxWidth = 12; place(this.winAdvice, 0, -1.85);
       this.btnNext.resize(4.6, 1.05); this.btnReplay.resize(3.1, 0.9); this.btnWinLevels.resize(3.1, 0.9);
       place(this.btnReplay, -4.2, -2.75); place(this.btnNext, 0, -2.75); place(this.btnWinLevels, 4.2, -2.75);
     } else {
       this.winTitle.userData.s = 0.74; place(this.winTitle, 0, 5.7);
       this.winStars.forEach((w, i) => { const x = (i - 1) * 2.7; w.holder.userData.s = 0.9; place(w.holder, x, 3.4, 0.2); place(w.head, x, 2.35); place(w.sub, x, 1.9); });
       place(this.winStats, 0, 0.6);
+      this.winAdvice.maxWidth = 7.4; place(this.winAdvice, 0, -0.2);
       this.btnNext.resize(6.8, 1.3); this.btnReplay.resize(6.8, 1.05); this.btnWinLevels.resize(6.8, 1.05);
       place(this.btnNext, 0, -1.2); place(this.btnReplay, 0, -2.75); place(this.btnWinLevels, 0, -4.1);
     }
@@ -813,10 +822,10 @@ export class UI {
     const w = 0.34 + 0.18 + this.menuStarText.w;
     this.menuStarIcon.position.x = -w / 2 + 0.17; this.menuStarText.position.x = -w / 2 + 0.52;
     this.menuStars.userData.gone = !have;
-    this.btnPlay.label.set(have || this.save.isCleared(this.levels[0].id) ? "CONTINUE" : "PLAY");
+    this.btnPlay.label.set(this.levels.every(l => this.save.isCleared(l.id)) ? (nextStarLevel(this.levels, this.save) ? "HUNT STARS" : "REPLAY") : have ? "CONTINUE" : "PLAY");
     this.engine.input.setEnabled(false);
     this.game.state = "menu";
-    const next = this._firstUncleared() || this.levels[0];
+    const next = this._firstUncleared() || nextStarLevel(this.levels, this.save) || this.levels[0];
     this.audio.preloadWorld(next.world);
   }
   showHow() { this._hud(false); this._set("how"); }
@@ -874,6 +883,7 @@ export class UI {
         w.sub.set(sub);
       });
       this.winStats.set(`TIME ^${info.time.toFixed(2)}s^      BEST ^${best != null ? best.toFixed(2) + "s" : "—"}^      FLIPS ^${info.flips}^`);
+      this.winAdvice.set(replayAdvice(this.game.def, this.save, info));
       this.completion = worldCompletion(this.levels, this.save, info);
       const after = this._nextAvailable(info.id);
       const last = !after;
