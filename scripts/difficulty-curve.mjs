@@ -42,13 +42,56 @@ const bounce=play(level('5-2'),[[800,'right'],[2000,'down'],[3200,'right']]);
 assert.equal(bounce.g.state,'win');assert(bounce.events.some(e=>e.type==='bounce'));
 const ice=play(level('5-3'),[[800,'right'],[1450,'down']]);assert.equal(ice.g.state,'win');
 assert.notEqual(play({...level('5-3'),layout:level('5-3').layout.replaceAll('I','#')},[[800,'right'],[1450,'down']]).g.state,'win','The short ice answer still needs ice');
+// The exits and optional routes should reward the room's physical idea.
+const midAir = level('1-6');
+const catchRoute = play(midAir, plans[midAir.id].clear);
+const insideTurn = play(midAir, plans[midAir.id].shard);
+assert.equal(catchRoute.g.shards, 0);
+assert(catchRoute.stops[1].x > 27 && catchRoute.stops[1].vx === 0, 'An overshoot lands safely on the far ledge');
+assert(insideTurn.stops[1].vx > 700 && insideTurn.g.flips < catchRoute.g.flips, 'A moving turn collects the shard and skips the relaunch');
+
+const sprint = level('2-4');
+const bankPlan = plans[sprint.id].shard;
+const upperSprint = play(sprint, plans[sprint.id].clear).g;
+const lowerSprint = play(sprint, bankPlan).g;
+assert.equal(upperSprint.shards, 0);
+assert(lowerSprint.player.y > upperSprint.player.y && lowerSprint.elapsed < upperSprint.elapsed, 'The bank reaches a shorter return underneath the long beam');
+const heldBank = play(sprint, bankPlan.slice(0, 2)).g;
+assert.equal(heldBank.state, 'play', 'The crystal landing is safe through multiple pulses');
+assert.equal(heldBank.shards, 1);
+assert.equal(play(sprint, [...bankPlan.slice(0, 2), [4300, 'left']]).g.deathInfo?.cause, 'laser', 'The lower return still requires reading the last beam');
+
+const stagger = level('4-4');
+const recall = plans[stagger.id].shard;
+const recalled = play(stagger, recall);
+assert.equal(play(stagger, plans[stagger.id].clear).g.shards, 0);
+assert(recalled.stops[2].crate[0][0] > recalled.stops[3].crate[0][0], 'The second crossing requires bringing the shield back toward its emitter');
+assert.equal(play(stagger, [...recall.slice(0, 3), [3450, 'down']]).g.deathInfo?.cause, 'laser', 'Descending before the recall resolves exposes the second shaft');
+
+const slip = level('5-3');
+const ceilingRun = plans[slip.id].shard;
+const ceiling = play(slip, ceilingRun).g;
+assert.equal(ice.g.shards, 0);
+assert(ceiling.player.y < ice.g.player.y, 'The ceiling glide feeds its own crystal chute');
+const stoneCeiling = {...slip, layout: slip.layout.replace(/I+/, tiles => '#'.repeat(tiles.length))};
+assert.notEqual(play(stoneCeiling, ceilingRun).g.state, 'win', 'The published inverted glide relies on the ceiling ice');
+
+const anchor = level('6-4');
+const dockPlan = plans[anchor.id].shard;
+const docked = play(anchor, dockPlan);
+const climb = docked.stops[3];
+assert.equal(play(anchor, plans[anchor.id].clear).g.shards, 0);
+assert.equal(climb.x + docked.g.player.w / 32, climb.crate[0][0], 'The player rests against the anchored crate before climbing');
+assert.equal(docked.g._activePlates.size, 1, 'The gate remains powered when the player leaves');
+const emptyDock = {...anchor, layout: anchor.layout.replace('C', '.').replaceAll('D', '.')};
+assert.equal(play(emptyDock, dockPlan).g.shards, 0, 'Even with the gates removed, the empty socket cannot line up the crystal climb');
 const reversed=play(level('8-7'),[[800,'left'],[2800,'right'],[6200,'up'],[7400,'right'],[9000,'down'],[10500,'right']]);assert.equal(reversed.g.state,'win');assert.equal(reversed.g._activePlates.size,2);
 const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
-for(const id of ['1-3','1-4','2-1','8-1']){
+for(const id of ['1-3','1-4','1-6','2-1','2-4','4-4','5-3','6-4','8-1']){
  storage.set(id,JSON.stringify({cleared:{[id]:true},shard:{[id]:true},par:{[id]:true},best:{[id]:1},runs:{[id]:{flips:1,time:1,samples:[[0,0,0,0]]}}}));
  const save=new Save(id);assert.equal(save.stars(id),3);assert.equal(save.getBest(id,level(id).revision),null);assert.equal(save.getRun(id,level(id).revision),null);
 }
-console.log('49-level clear/mastery review, rest stops, first hazards, elevator bypass closure, creative alternatives and legacy medals passed.');
+console.log('49 clear and mastery routes passed, including the midair recovery, laser shortcut, shield recall, inverted ice glide, crate brake and legacy medals.');
 if(process.argv.includes('--report')){
  console.log('| Lab | Clear | Shard | Par |');console.log('| --- | --- | --- | --- |');
  for(const l of LEVELS)console.log(`| ${l.id} | ${plans[l.id].clear.map(x=>x[1][0].toUpperCase()).join(' ')} | ${plans[l.id].shard.map(x=>x[1][0].toUpperCase()).join(' ')} | ${l.par} |`);

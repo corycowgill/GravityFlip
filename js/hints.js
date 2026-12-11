@@ -26,9 +26,9 @@ export const HINTS = {
     "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
   ],
   "1-6": [
-    "You can flip while you're falling. Drop DOWN once you clear the ledge.",
-    "Leave the ledge sideways, then turn down while there is still space to fall.",
-    "For a three-star route, start with RIGHT then UP. Bring the shard back to the exit."
+    "Watch how far you travel sideways after turning toward the floor. The far ledge will catch a missed turn.",
+    "Launch RIGHT. An early DOWN bends the fall along the left face of the divider. The return passage runs underneath it.",
+    "For the shard, turn DOWN in the open gap before you reach the divider. Let it stop your sideways motion, then go LEFT along the bottom. If you reach the far ledge, launch LEFT and turn DOWN over the gap to try again."
   ],
   "2-1": [
     "Beams pulse. They glow before they fire \u2014 cross when it's dark.",
@@ -46,9 +46,9 @@ export const HINTS = {
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "2-4": [
-    "These beams run the whole corridor. Go the instant one dies.",
-    "Commit to each corridor when its beam switches off. Stop before the next corridor.",
-    "For a three-star route, start with LEFT then DOWN. Bring the shard back to the exit."
+    "From the start you can see two ways back. Where could you leave the long beam before reaching the far wall?",
+    "Wait for the middle beam to go dark. A full RIGHT sprint reaches the far shaft, where you can climb UP and sprint LEFT along the upper hall on its next dark interval.",
+    "For the shard, launch RIGHT as the middle beam goes dark. Turn DOWN about halfway across the opening. Your sideways momentum carries you to the crystal. Wait there until the small beam ahead goes dark, then leave LEFT."
   ],
   "2-5": [
     "A pulse, a sprint, then two beams out of step.",
@@ -107,9 +107,9 @@ export const HINTS = {
   ],
 
   "4-4": [
-    "The crate shields you \u2014 until it catches up. Don't linger.",
-    "Line up below the shielded crossing, then climb while the crate is still in place.",
-    "For a three-star route, start with LEFT then RIGHT. Bring the shard back to the exit."
+    "Look at where the beam starts. Which shaft does the crate protect from its current position?",
+    "Go RIGHT toward the first shaft and turn UP before the crate follows. From the top, RIGHT takes the upper exit. Look at the emitter again before trying the other shaft.",
+    "From the top, go LEFT. Wait until the crate is parked against the emitter, then drop DOWN. Both the shard and the lower exit lie on the protected side."
   ],
   "4-5": [
     "The crate hears your last flip. When is it safe to change your mind?",
@@ -127,9 +127,9 @@ export const HINTS = {
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "5-3": [
-    "Ice won't slow you. Get moving, then come back DOWN.",
-    "Build sideways speed first. A down flip preserves it while you slide on ice.",
-    "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
+    "The two ice runways face each other. Gravity can hold you against either one while you slide sideways.",
+    "Launch RIGHT from the floor, then select DOWN over the ice. Let the slide carry you into the lower chute.",
+    "For the shard, start UP against the ceiling. Launch RIGHT and select UP again while sliding past the middle of the ice. Keep that gravity as you coast into the opening."
   ],
   "5-4": [
     "The first glass floor needs speed. Climb before dropping onto it.",
@@ -178,9 +178,9 @@ export const HINTS = {
     "For a three-star route, start with UP then RIGHT. Bring the shard back to the exit."
   ],
   "6-4": [
-    "Which part of the room keeps its own down?",
-    "Send the crate into its downward field. Once the plate is held, your own gravity can change freely.",
-    "Send it RIGHT and wait for the door. Go UP, visit the shard to the LEFT, then cross RIGHT."
+    "Watch the crate when it reaches the bottom of its field. What could you use its exposed side for?",
+    "Send the crate RIGHT and wait for the plate to light. The gate lets you through to a fork. UP then RIGHT takes the high passage to the exit.",
+    "For the shard, choose DOWN at the first stop. Fall RIGHT against the parked crate. It lines you up for an UP flip through the crystal. At the top, go RIGHT to the exit."
   ],
   "7-6": [
     "The glass needs speed. The shield needs a home.",
