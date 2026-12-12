@@ -15,6 +15,30 @@ Controls: arrow keys / WASD or swipe to flip gravity, hold Space (or hold a
 tap) for slow motion, `R` to restart, `Esc` to pause, `` ` `` for the
 performance overlay.
 
+### The turning room
+
+When you flip gravity the room turns, so the wall you chose swings round to
+the bottom of the screen and you always fall *down*. Presses are read from
+what you see: swipe or press towards the wall you want as your floor. Left and
+right turn the room a quarter of the way round, up flips it over, and a press
+towards the floor does nothing.
+
+- The lab behind the room stays put, so what you see is the room swinging
+  round rather than the whole screen spinning.
+- A room is rarely square, so the camera moves to fit it each way up. On a
+  wide screen a wide room is smaller while it is on its side; on a phone held
+  upright it is bigger.
+- The walls keep their names: RIGHT is always the wall that started on the
+  right. While the room is turned those names are shown on the walls, so the
+  HUD's gravity readout and the hints still say which wall they mean.
+- **Settings → Turning room** switches it off. The view then stays fixed and
+  presses mean map directions, as before.
+
+The simulation never sees any of this: it still works in room directions, and
+`js/orientation.js` translates presses on the way in. `node
+scripts/turning-room.mjs` checks the direction tables and that every recorded
+route plays out identically when entered relative to the screen.
+
 Preview a fall with Shift + direction, then release the direction to commit.
 On touch, drag to preview and release to flip. Z / Backspace, gamepad X, or
 UNDO restores the state before a flip. An attempt using undo is marked practice
@@ -126,6 +150,7 @@ predictions, and solver runs do not contribute.
 | `js/game.js`, `js/player.js`, `js/level.js`, `js/levels.js` | Deterministic 120 Hz simulation. No rendering code; it reports what happened through an event queue (`game.fx`). |
 | `js/render/` | three.js renderer: level builder, post-processing (bloom, shock ripples, chromatic aberration, grain), particles, debris, trails. |
 | `js/ui.js`, `js/ui/kit.js` | The whole interface, drawn in WebGL: 3D title, menus, level select, pause, settings, win screen and HUD. No DOM overlays. |
+| `js/orientation.js` | The turning room: which way the camera rolls for each floor, and the translation between screen-relative presses and room directions. |
 | `js/audio.js` | Sound: the soundtrack player (crossfades, pause / slow-motion / death treatments) and every sound effect, synthesized at run time. |
 | `assets/music/` | The soundtrack: eight seamless loops and `tracks.json`, which says where each one loops. |
 | `assets/models/lab.glb` | All 3D art, exported from Blender. |

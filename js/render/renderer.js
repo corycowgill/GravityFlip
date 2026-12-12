@@ -22,6 +22,7 @@ if (!THREE.ShaderChunk.opaque_fragment.includes("HDR clamp")) {
 import { Particles, Debris, Rings, Trail, rand } from "./vfx.js";
 import { LevelView, PALETTES, wx, wy, FRONT } from "./levelview.js";
 import { TILE, COLS, ROWS, T, isSolid } from "../tiles.js";
+import { spinFor } from "../orientation.js";
 
 const FOV = 34;
 const BLOOM = 0.22;
@@ -30,6 +31,9 @@ const CONFETTI = [0xff5c6b, 0xffd35c, 0x5cf2ff, 0xa3ff5c, 0xff5cf2, 0xffffff];
 const _v = new THREE.Vector3();
 const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
 const U = 1 / TILE;   // px -> world units
+const TAU = Math.PI * 2;
+// The turning room swings round like a heavy door: 90% of the way in about 0.23 s, settled by 0.4 s.
+const SPIN_RATE = 17;
 
 export class Renderer3D {
   constructor(canvas) {
@@ -54,6 +58,13 @@ export class Renderer3D {
     this.camPos = new THREE.Vector3(0, 0, 30);
     this.camLook = new THREE.Vector3();
     this.camCenter = new THREE.Vector3();
+    // The turning room: the camera rolls until the wall you fall towards is at
+    // the bottom of the screen. `spin` is that roll; it chases `spinTarget`.
+    this.rotateView = false;
+    this.spin = 0; this.spinVel = 0; this.spinTarget = 0;
+    this.camDistSide = 30;      // camera distance that fits the room lying on its side
+    // For the interface: where the room's four walls are on screen (down, left, up, right).
+    this.room = { on: false, turned: false, floor: 0, marks: [0, 1, 2, 3].map(() => new THREE.Vector2()) };
     this.spawnT = 1; this.winT = 0; this.dead = false;
     this.blinkT = 2; this.look = new THREE.Vector2();
     this.lowPower = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
@@ -255,9 +266,12 @@ export class Renderer3D {
     // of plating) fits. Small rooms get a closer, more dramatic view.
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const b = this.view ? this.view.bounds : { cx: 0, cy: 0, w: COLS, h: ROWS };
-    const fw = Math.max(b.w + 3.2, 16), fh = Math.max(b.h + 3.2 + 1.6, 9);   // extra headroom for the HUD
-    const needH = fh / 2 / t, needW = fw / 2 / (t * this.camera.aspect);
-    this.camDist = Math.max(needH, needW) + FRONT;
+    const fit = (w, h) => {
+      const fw = Math.max(w + 3.2, 16), fh = Math.max(h + 3.2 + 1.6, 9);   // extra headroom for the HUD
+      return Math.max(fh / 2 / t, fw / 2 / (t * this.camera.aspect)) + FRONT;
+    };
+    this.camDist = fit(b.w, b.h);
+    this.camDistSide = fit(b.h, b.w);     // the same room turned a quarter of the way round
     this.camCenter.set(b.cx, b.cy + 0.5, 0);
     this.scene.fog.near = this.camDist + 0.5; this.scene.fog.far = this.camDist + 16;
     this.camera.updateProjectionMatrix();
@@ -325,6 +339,8 @@ export class Renderer3D {
         this.spawnT = 0; this.winT = 0; this.dead = false;
         this.player.visible = true;
         this.gravityAngleTarget = 0;
+        // a new room starts the right way up; a retry or an undo swings back into place
+        if (!e.restart) { this.spin = this.spinTarget = this.spinVel = 0; }
         P.gravity.set(0, -1); this.debris.gravity.set(0, -1);
         this.rings.spawn(px, py, 0.3, 1.5, 0.5, CYAN, { thick: 0.2 });
         P.burst(px, py, 0, 22, 4, 0.5, [CYAN, WHITE], 0.14);
@@ -345,7 +361,9 @@ export class Renderer3D {
         }
         this.ripple(x, y, 1);
         this.aberration = Math.max(this.aberration, 0.75);
-        this.warp.set(dx, dy, 1);
+        // the screen warp is in screen space: turn the pull by however far the room has turned
+        const cs = Math.cos(this.spin), sn = Math.sin(this.spin);
+        this.warp.set(dx * cs + dy * sn, dy * cs - dx * sn, 1);
         this.rollVel += (dx !== 0 ? -dx : (dy > 0 ? 1 : -1) * (Math.random() < 0.5 ? 1 : -1)) * 0.5;
         this.punch = 1;
         break;
@@ -476,6 +494,18 @@ export class Renderer3D {
     this.guidance.update(game, dtR);
     if (this.ui) this.ui.preview = game.previewDir ? this.guidance.prediction : null;
     const view = this.view, P = this.particles, p = game.player;
+
+    // --- the turning room: roll towards the wall that is now the floor, the short way round
+    const turning = this.rotateView && !menu;
+    let dSpin = (turning ? spinFor(p.gravity) : 0) - this.spinTarget;
+    dSpin -= Math.round(dSpin / TAU) * TAU;
+    this.spinTarget += dSpin;
+    if (Math.abs(this.spinTarget) > TAU) { const k = Math.trunc(this.spinTarget / TAU) * TAU; this.spinTarget -= k; this.spin -= k; }
+    // a critically damped spring, solved exactly so the turn takes the same time at any frame rate
+    const off = this.spin - this.spinTarget, ease = Math.exp(-SPIN_RATE * dtR), step = (this.spinVel + SPIN_RATE * off) * dtR;
+    this.spinVel = (this.spinVel - SPIN_RATE * step) * ease;
+    this.spin = this.spinTarget + (off + step) * ease;
+    if (Math.abs(this.spinTarget - this.spin) < 1e-4 && Math.abs(this.spinVel) < 1e-3) { this.spin = this.spinTarget; this.spinVel = 0; }
     for (const u of view.timeUniforms) u.value = this.time;
 
     // --- player
@@ -486,7 +516,8 @@ export class Renderer3D {
     this.spawnT = Math.min(1, this.spawnT + dtR * 3.2);
     const rotZ = THREE.MathUtils.degToRad(p.visualRot);
     this.player.position.set(px, py, 0);
-    this.player.rotation.z = rotZ;
+    // In the turning room the cube keeps its feet towards the bottom of the screen and the room swings round it.
+    this.player.rotation.z = this.rotateView ? THREE.MathUtils.degToRad(p.visualRotTarget) + this.spin - this.spinTarget : rotZ;
     // local frame: +x right, +y "up" relative to the player's feet
     const c = Math.cos(-rotZ), s = Math.sin(-rotZ);
     const lvx = vx * c - vy * s, lvy = vx * s + vy * c;
@@ -687,8 +718,12 @@ export class Renderer3D {
     const sh = this.trauma * this.trauma, t = this.time * 38;
     const g = p.gravity, lean = 0.55;
     const mb = this.menuBlend, orbit = Math.sin(this.time * 0.25) * 0.22 * mb;
-    const dist = this.camDist * (1 - mb * 0.22 - this.punch * 0.012);
-    const cc = this.camCenter, rx = px - cc.x, ry = py - cc.y;
+    // A room on its side needs a different distance to fit; the HUD's headroom stays at the top of the screen.
+    const sinS = Math.sin(this.spin), cosS = Math.cos(this.spin), bounds = view.bounds;
+    const fitDist = this.camDist + (this.camDistSide - this.camDist) * sinS * sinS;
+    this.scene.fog.near = fitDist + 0.5; this.scene.fog.far = fitDist + 16;
+    const dist = fitDist * (1 - mb * 0.22 - this.punch * 0.012);
+    const cc = this.camCenter.set(bounds.cx - sinS * 0.5, bounds.cy + cosS * 0.5, 0), rx = px - cc.x, ry = py - cc.y;
     const tx = cc.x + rx * (0.07 + mb * 0.6) - g.x * lean * (1 - mb) + Math.sin(orbit) * dist;
     const ty = cc.y + ry * (0.07 + mb * 0.6) + g.y * lean * (1 - mb) + mb * 1.2;
     this.camPos.x = damp(this.camPos.x, tx, 5, dtR);
@@ -701,7 +736,25 @@ export class Renderer3D {
       this.camPos.y + (Math.cos(t * 1.3) + Math.sin(t * 1.9)) * sh * 0.22,
       this.camPos.z);
     this.camera.lookAt(this.camLook.x, this.camLook.y, 0);
-    this.camera.rotateZ(this.roll * 0.05 + Math.sin(t * 0.9) * sh * 0.02);
+    this.camera.rotateZ(this.spin + this.roll * 0.05 + Math.sin(t * 0.9) * sh * 0.02);
+    // The lab behind the room does not turn with it (it pivots about the point the camera
+    // looks at, cancelling the roll), so what you see is the room swinging round, not the screen.
+    const lx = this.camLook.x, ly = this.camLook.y;
+    this.backdrop.rotation.z = this.spin;
+    this.backdrop.position.set(lx - (lx * cosS - ly * sinS), ly - (lx * sinS + ly * cosS), 0);
+    // Tell the interface where the room's walls are on screen, so it can name them.
+    if (this.ui) {
+      const R = this.room, hw = bounds.w / 2 + 0.5, hh = bounds.h / 2 + 0.5, g0 = p.gravity;
+      this.camera.updateMatrixWorld();
+      R.marks[0].copy(_v.set(bounds.cx, bounds.cy - hh, FRONT).project(this.camera));
+      R.marks[1].copy(_v.set(bounds.cx - hw, bounds.cy, FRONT).project(this.camera));
+      R.marks[2].copy(_v.set(bounds.cx, bounds.cy + hh, FRONT).project(this.camera));
+      R.marks[3].copy(_v.set(bounds.cx + hw, bounds.cy, FRONT).project(this.camera));
+      R.on = turning;
+      R.turned = Math.abs(Math.sin(this.spinTarget / 2)) > 0.01;
+      R.floor = g0.y > 0 ? 0 : g0.x < 0 ? 1 : g0.y < 0 ? 2 : 3;
+      this.ui.room = R;
+    }
 
     // --- screen FX
     const u = this.final.uniforms;

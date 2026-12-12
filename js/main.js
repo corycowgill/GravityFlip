@@ -7,6 +7,7 @@ import { AudioFx } from "./audio.js";
 import { LEVELS } from "./levels.js";
 import { Save } from "./save.js";
 import { Renderer3D } from "./render/renderer.js";
+import { roomToScreen } from "./orientation.js";
 
 const canvas = document.getElementById("game");
 const boot = document.getElementById("boot");      // plain-text fallback, only until WebGL is up (or if it can't start)
@@ -22,7 +23,8 @@ const buzz = (p) => { if (save.setting("haptics", true)) engine.input.vibrate(p)
 const dirName = (g) => (g.y > 0 ? "down" : g.y < 0 ? "up" : g.x < 0 ? "left" : "right");
 renderer.onFx = (e) => {
   switch (e.type) {
-    case "flip": audio.flip(dirName(e.to)); buzz(8); break;
+    // in the turning room the sound follows the move you made (turn left, turn right, flip over), not the map
+    case "flip": audio.flip(game.screenRelative ? roomToScreen(e.to, e.from) : dirName(e.to)); buzz(8); break;
     case "land": audio.land(e.speed); if (e.speed > 620) buzz(15); break;
     case "bounce": case "objBounce": audio.bounce(); buzz(20); break;
     case "glass": audio.shatter(); buzz(25); break;
@@ -43,6 +45,12 @@ function scoreMusic() {
   const live = inLevel && !game.paused;
   audio.setState(!!(inLevel && game.paused && ui.screen && ui.screen.name === "pause"), !!(live && game.slow && game.state === "play"), !!(live && game.state === "dead"));
 }
+// The turning room is a setting: the view rolls so the floor is always at the bottom
+// of the screen, and presses are read relative to what you see.
+function applyViewSetting() {
+  game.screenRelative = renderer.rotateView = save.setting("rotate", true);
+}
+applyViewSetting();
 audio.preload("menu");
 engine.input.setEnabled(false);
 
@@ -73,6 +81,7 @@ async function start() {
         ui.debugText = `${engine.fps.toFixed(0)} fps   ${info.calls} calls   ${(info.triangles / 1000).toFixed(0)}k tris   x${renderer.pixelRatio.toFixed(2)}`;
       }
       scoreMusic();
+      applyViewSetting();
       renderer.frame(game, alpha, dt);
     },
   });

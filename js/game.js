@@ -6,6 +6,7 @@
 import { Level } from "./level.js";
 import { Player, GRAV } from "./player.js";
 import { TILE, COLS, ROWS, T } from "./tiles.js";
+import { screenToRoom } from "./orientation.js";
 
 export const LASER_WARN_TIME = 0.4;   // seconds of telegraph before a beam fires
 export const LASER_PREROLL = 0.6;     // beams are held off this long after spawn
@@ -36,6 +37,7 @@ export class Game {
     this.history = [];
     this.usedUndo = false;
     this.previewDir = null;
+    this.screenRelative = false;   // set by the app when the view turns with gravity
     this.recording = [];
     this.hintStep = 0;
     this.doorAnim = 0;    // 0 = closed, 1 = open (shared by all doors)
@@ -52,12 +54,15 @@ export class Game {
   }
 
   _hookInput(inp) {
+    // With the turning room on, a press means "towards that side of the screen":
+    // translate it into the room's own direction before the simulation sees it.
+    const roomDir = (dir) => (dir && this.screenRelative ? screenToRoom(dir, this.player.gravity) : dir);
     inp.on("flip", (dir) => {
       if (this.state !== "play" || this.paused) return;
-      this.flip(dir);
+      this.flip(roomDir(dir));
     });
     inp.on("preview", (dir) => {
-      this.previewDir = this.state === "play" && !this.paused ? dir : null;
+      this.previewDir = this.state === "play" && !this.paused ? roomDir(dir) : null;
     });
     inp.on("action", () => { if (!this.paused && this.state === "dead" && this.deathT > 0.15) this.restart(); });
     inp.on("undo", () => { if (!this.paused) this.undo(); });

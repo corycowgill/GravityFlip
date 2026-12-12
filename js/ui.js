@@ -299,7 +299,7 @@ export class UI {
       "^NO JUMPING^   You flip gravity, then fall until something stops you.",
       "^MID-AIR^   Flips preserve momentum. Amber tail = motion; cyan/purple arrow = force.",
       "^THREE STARS^   Clear earns one. Bring the shard home for two. Do both within par, without undo, for three.",
-      "^CONTROLS^   Swipe, or use the arrow keys / WASD. R restarts, Esc pauses.",
+      "^CONTROLS^   Swipe or press (arrow keys / WASD) towards the wall you want as your floor. The room turns to put it under you. R restarts, Esc pauses.",
       "^SLOW-MO^   Hold a tap, or hold Space.",
       "^DANGER^   Spikes, lasers and the void all kill you.",
     ];
@@ -454,6 +454,10 @@ export class UI {
     if (!hints) return;
     const step = Math.min(this.game.hintStep, hints.length - 1);
     this.pauseHintText = `HINT ${step + 1} / ${hints.length}   ${hints[step]}`;
+    // hints call the walls by where they started; in the turning room those names are marked on the walls
+    if (this.save.setting("rotate", true) && /\b(RIGHT|LEFT|UP|DOWN)\b/.test(hints[step])) {
+      this.pauseHintText += "\nDirections name the room's walls, which are marked. Press towards the wall you mean.";
+    }
     this.game.recordPlaytest("hints");
     this.game.hintStep = Math.min(step + 1, hints.length - 1);
     this._layoutPause(this.vw, this.portrait);
@@ -474,6 +478,11 @@ export class UI {
     } }), 0.2, "flip");
     this.btnHaptics.userData.gone = !this.hasHaptics; this.btnHaptics.enabled = this.hasHaptics;
     this._hapticsLabel();
+    // the turning room: on by default, off restores the fixed view with map-relative controls
+    this.btnRotate = s.add(new Button(f, { w: 8, h: 0.95, cut: 0.22, label: "", size: 0.25, track: 0.1, fillA: 0.55, border: 0.02, onClick: () => {
+      this.save.setSetting("rotate", !this.save.setting("rotate", true)); this._rotateLabel();
+    } }), 0.22, "flip");
+    this._rotateLabel();
     this.btnReset = s.add(new Button(f, { w: 8, h: 0.85, label: "RESET PROGRESS", size: 0.23, edge: RED, onClick: () => this._set("reset") }), 0.24, "flip");
     this.setNow = s.add(new Text(f, { face: "display", size: 0.22, color: DIM, accent: GOLD, accentBoost: 1.4, track: 0.14 }), 0.26, "fade");
     this.setCredit = s.add(new Text(f, { size: 0.24, color: DIM, text: "Soundtrack generated for this game with ACE-Step 1.5, an open-source music model." }), 0.3, "fade");
@@ -498,6 +507,12 @@ export class UI {
     place(title, 0, 3); place(detail, 0, 1);
     place(this.btnResetCancel, 0, -1.4); place(this.btnResetConfirm, 0, -2.65);
   }
+  _rotateLabel() {
+    const on = this.save.setting("rotate", true);
+    this.btnRotate.label.set(on ? "TURNING ROOM    ON" : "TURNING ROOM    OFF");
+    this.btnRotate.label.setColor(on ? INK : DIM, on ? 1.25 : 1);
+    this.btnRotate.panel.setEdge(on ? CYAN : 0x4a5878, on ? 1.4 : 1);
+  }
   _hapticsLabel() {
     const on = this.save.setting("haptics", true);
     this.btnHaptics.label.set(on ? "VIBRATION    ON" : "VIBRATION    OFF");
@@ -506,11 +521,12 @@ export class UI {
   }
   _layoutSettings(vw, portrait) {
     const w = portrait ? 7.6 : 8.4;
-    let y = portrait ? 4.6 : (this.hasHaptics ? 2.65 : 2.3);
-    place(this.setHead, 0, portrait ? 6.3 : 3.9);
-    for (const row of [this.slMusic, this.slSfx, this.btnHaptics]) {
+    let y = portrait ? 5.0 : (this.hasHaptics ? 2.95 : 2.75);
+    place(this.setHead, 0, portrait ? 6.5 : 4.05);
+    const rowH = portrait ? 0.98 : (this.hasHaptics ? 0.86 : 0.94), rowGap = portrait ? 1.22 : (this.hasHaptics ? 0.96 : 1.04);
+    for (const row of [this.slMusic, this.slSfx, this.btnRotate, this.btnHaptics]) {
       if (row.userData.gone) continue;
-      row.resize(w, 0.98); place(row, 0, y); y -= portrait ? 1.28 : 1.05;
+      row.resize(w, rowH); place(row, 0, y); y -= rowGap;
     }
     y -= portrait ? 0 : 0.25;
     this.btnReset.resize(w, 0.85); place(this.btnReset, 0, y - 0.05);
@@ -541,6 +557,15 @@ export class UI {
     this.failureText = s.add(new Text(f, { size: 0.23, color: INK, boost: 1.1 }), 0, "fade");
     this.previewText = s.add(new Text(f, { size: 0.19, color: INK, maxWidth: 8 }), 0, "fade");
     this.previewText.userData.gone = true;
+    // In the turning room the walls keep their names ("RIGHT" is the wall that started on the right).
+    // They are shown while the room is turned, or once a hint has used them. Order: down, left, up, right.
+    this.room = null;            // set by the renderer each frame: where those walls are on screen
+    this.wallNameK = 0;
+    this.wallNames = ["DOWN", "LEFT", "UP", "RIGHT"].map((name) => {
+      const label = s.add(new Text(f, { face: "display", size: 0.17, text: name, color: 0xa9b8d8, track: 0.16 }), 0, "fade");
+      label.userData.a = 0;
+      return label;
+    });
     this.machineText = s.add(new Text(f, { face: "display", size: 0.17, color: GOLD, mono: true }), 0, "fade");
     this.failurePanel.userData.gone = this.failureText.userData.gone = true;
     this.debug = new Text(f, { size: 0.22, color: 0x9dffb0, align: "left", valign: "bottom" });
@@ -574,6 +599,7 @@ export class UI {
     this.previewText.maxWidth = Math.min(vw - 1, 10 * k) / k;
     this.previewText._str = null;
     sc(this.previewText); place(this.previewText, 0, -VH / 2 + 2.65 * k);
+    for (const label of this.wallNames) sc(label);
     place(this.debug, L + 0.3, -VH / 2 + 0.3);
   }
   // ------------------------------------------------------------ layout
@@ -966,6 +992,23 @@ export class UI {
       this.hudDirection.set(gravity.selected);
       this.hudGravityLabel.set(g.player.flipFlash > 0 ? "GRAVITY SET" : "GRAVITY");
       this.hudDirection.setColor(g.player.flipFlash > 0 ? CYAN : INK, 1.15);
+      // wall names ride round with the room
+      const room = this.room, named = !!room && room.on && (room.turned || g.hintStep > 0) && g.state !== "win";
+      this.wallNameK = damp(this.wallNameK, named ? 1 : 0, 7, dt);
+      this.wallNames.forEach((label, i) => {
+        const floor = !!room && i === room.floor, ks = this.hudScale;
+        let x = 0, y = 0, clear = 1;
+        if (room) {
+          x = room.marks[i].x * this.vw / 2; y = room.marks[i].y * VH / 2;
+          // stay out of the readout at the top of the screen, and off the status line at the bottom
+          if (Math.abs(x) < 2 * ks && y > VH / 2 - this.safeTop - 1.8 * ks) clear = 0;
+          const status = -VH / 2 + 1.35 * ks;
+          if (Math.abs(x) < 2.6 * ks && Math.abs(y - status) < 0.3 * ks) y = status - 0.38 * ks;
+          label.userData.b.set(x, y, 0);
+        }
+        label.userData.a = this.wallNameK * (floor ? 1 : 0.55) * clear;
+        label.setColor(floor ? CYAN : 0xa9b8d8, floor ? 1.5 : 1);
+      });
       this.previewText.userData.gone = !g.previewDir || !this.preview;
       if (!this.previewText.userData.gone) this.previewText.set("PREVIEW: " + previewLabel(this.preview.outcome));
       const dead = g.state === "dead";
